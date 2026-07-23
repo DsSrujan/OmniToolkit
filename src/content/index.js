@@ -115,7 +115,7 @@ function showToast(messageText, count) {
   }, 2500);
 }
 
-// 2. Keyboard combination Alt + C listener
+// 2. Keyboard combinations Alt + C and Alt + E listener
 window.addEventListener("keydown", (e) => {
   if (e.altKey && (e.key === "c" || e.key === "C")) {
     const selectedText = window.getSelection().toString().trim();
@@ -150,12 +150,78 @@ window.addEventListener("keydown", (e) => {
       console.warn("OmniToolkit: Context invalidation caught -", err.message);
       showToast("Extension updated. Please refresh this page!", undefined);
     }
+  } else if (e.altKey && (e.key === "e" || e.key === "E")) {
+    const selectedText = window.getSelection().toString().trim();
+    
+    if (!selectedText) {
+      showToast("Highlight text to enhance!", undefined);
+      return;
+    }
+
+    try {
+      if (!chrome.runtime || !chrome.runtime.id) {
+        showToast("Extension updated. Please refresh the page!", undefined);
+        return;
+      }
+
+      chrome.runtime.sendMessage({
+        action: "enhance-text-request",
+        text: selectedText
+      }, (response) => {
+        const lastError = chrome.runtime.lastError;
+        if (lastError) {
+          console.warn("OmniToolkit: message warning -", lastError.message);
+          if (lastError.message.includes("context invalidated") || lastError.message.includes("Extension context invalidated")) {
+            showToast("Extension updated. Please refresh this page!", undefined);
+          }
+        } else {
+          showToast("Sending text to AI Enhancer...", undefined);
+        }
+      });
+    } catch (err) {
+      console.warn("OmniToolkit: Context invalidation caught -", err.message);
+      showToast("Extension updated. Please refresh this page!", undefined);
+    }
   }
 });
 
-// 3. Background Message listener (for context menu clipping)
+// 3. Clipboard copy utilities
+function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).catch((err) => {
+      console.warn("OmniToolkit: Async clipboard write failed, falling back. Error:", err);
+      fallbackCopyToClipboard(text);
+    });
+  } else {
+    fallbackCopyToClipboard(text);
+  }
+}
+
+function fallbackCopyToClipboard(text) {
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.style.position = "fixed"; // Avoid scrolling to bottom
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.focus();
+    textarea.select();
+    const successful = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    if (!successful) {
+      console.error("OmniToolkit: Fallback copy failed.");
+    }
+  } catch (err) {
+    console.error("OmniToolkit: Fallback copy error:", err);
+  }
+}
+
+// 4. Background Message listener (for context menu clipping and auto-copy trigger)
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "show-toast") {
+    if (request.textToCopy) {
+      copyToClipboard(request.textToCopy);
+    }
     showToast(request.message, request.count);
     sendResponse({ success: true });
   }

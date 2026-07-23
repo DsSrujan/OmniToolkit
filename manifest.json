@@ -8,7 +8,8 @@
     "activeTab",
     "scripting",
     "sidePanel",
-    "contextMenus"
+    "contextMenus",
+    "clipboardWrite"
   ],
   "background": {
     "service_worker": "src/background/index.js",

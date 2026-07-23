@@ -9,6 +9,11 @@ chrome.runtime.onInstalled.addListener(() => {
       title: "Clip selection to OmniToolkit",
       contexts: ["selection"]
     });
+    chrome.contextMenus.create({
+      id: "enhance-selection",
+      title: "Enhance selection with AI",
+      contexts: ["selection"]
+    });
     console.log("OmniToolkit: Context menus registered.");
   });
 });
@@ -52,7 +57,8 @@ function handleAddClip(text, url, title, tab) {
         chrome.tabs.sendMessage(tab.id, {
           action: "show-toast",
           count: clips.length,
-          message: toastMessage
+          message: toastMessage,
+          textToCopy: isMerged ? lastClip.text : text
         }).catch((err) => {
           console.log("OmniToolkit: Toast messaging failed:", err);
         });
@@ -69,14 +75,36 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     const title = tab?.title || "Web Selection";
     
     handleAddClip(text, url, title, tab);
+  } else if (info.menuItemId === "enhance-selection" && info.selectionText) {
+    const text = info.selectionText;
+    chrome.storage.local.set({ pendingEnhanceText: text }, () => {
+      console.log("OmniToolkit: Selection text set for AI enhancement.");
+      // Open the side panel if supported
+      if (chrome.sidePanel && chrome.sidePanel.open && tab?.windowId) {
+        chrome.sidePanel.open({ windowId: tab.windowId }).catch((err) => {
+          console.log("OmniToolkit: Failed to open side panel via context menu:", err);
+        });
+      }
+    });
   }
 });
 
-// 4. Listen for Keyboard Alt + C Messages from Content Scripts
+// 4. Listen for Messages from Content Scripts
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === "add-clip") {
     handleAddClip(message.clipText, message.url, message.title, sender.tab);
     sendResponse({ success: true });
+  } else if (message.action === "enhance-text-request") {
+    chrome.storage.local.set({ pendingEnhanceText: message.text }, () => {
+      console.log("OmniToolkit: Keyboard request for AI enhancement saved.");
+      // Open the side panel if supported
+      if (chrome.sidePanel && chrome.sidePanel.open && sender.tab?.windowId) {
+        chrome.sidePanel.open({ windowId: sender.tab.windowId }).catch((err) => {
+          console.log("OmniToolkit: Failed to open side panel via keyboard shortcut:", err);
+        });
+      }
+      sendResponse({ success: true });
+    });
   }
   return true; // Keep message channel open for response
 });
