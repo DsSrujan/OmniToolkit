@@ -17,9 +17,11 @@ import {
   Wand2,
   RefreshCw,
   Eye,
-  EyeOff
+  EyeOff,
+  FileText
 } from 'lucide-react';
 import { enhanceTextStream } from '../services/groq';
+import { summarizeContent } from '../services/gemini';
 
 export default function App() {
   const [clips, setClips] = useState([]);
@@ -31,7 +33,7 @@ export default function App() {
   const [selectedClipIds, setSelectedClipIds] = useState([]);
 
   // Feature 2: AI Enhancer & Settings states
-  const [currentTab, setCurrentTab] = useState('clipboard'); // 'clipboard' or 'ai'
+  const [currentTab, setCurrentTab] = useState('clipboard'); // 'clipboard', 'ai', or 'summarizer'
   const [aiInputText, setAiInputText] = useState('');
   const [aiOutputText, setAiOutputText] = useState('');
   const [aiMode, setAiMode] = useState('grammar'); // 'grammar' or 'prompt_enhancer'
@@ -44,6 +46,17 @@ export default function App() {
   const [showApiKey, setShowApiKey] = useState(false);
   const [groqModel, setGroqModel] = useState('llama-3.3-70b-versatile');
 
+  // Feature 3: Smart Summarizer states
+  const [geminiApiKey, setGeminiApiKey] = useState('');
+  const [showGeminiApiKey, setShowGeminiApiKey] = useState(false);
+  const [summaryFormat, setSummaryFormat] = useState('bullets'); // 'bullets', 'executive', or 'actionable'
+  const [summaryOutput, setSummaryOutput] = useState('');
+  const [isSummarizing, setIsSummarizing] = useState(false);
+  const [summarizerError, setSummarizerError] = useState(null);
+  const [extractedMeta, setExtractedMeta] = useState(null); // { title, url }
+  const [copiedSummary, setCopiedSummary] = useState(false);
+  const [pushedSummary, setPushedSummary] = useState(false);
+
   // Filter clips based on search query
   const filteredClips = clips.filter(clip => 
     clip.text.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -55,11 +68,12 @@ export default function App() {
   useEffect(() => {
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
       // Load clips, settings and any pending enhance request
-      chrome.storage.local.get({ clips: [], groq_api_key: '', groq_model: 'llama-3.3-70b-versatile', pendingEnhanceText: '' }, (result) => {
+      chrome.storage.local.get({ clips: [], groq_api_key: '', groq_model: 'llama-3.3-70b-versatile', gemini_api_key: '', pendingEnhanceText: '' }, (result) => {
         const sorted = (result.clips || []).sort((a, b) => b.timestamp - a.timestamp);
         setClips(sorted);
         if (result.groq_api_key) setGroqApiKey(result.groq_api_key);
         if (result.groq_model) setGroqModel(result.groq_model);
+        if (result.gemini_api_key) setGeminiApiKey(result.gemini_api_key);
         
         if (result.pendingEnhanceText) {
           setAiInputText(result.pendingEnhanceText);
@@ -81,6 +95,9 @@ export default function App() {
           if (changes.groq_model) {
             setGroqModel(changes.groq_model.newValue || 'llama-3.3-70b-versatile');
           }
+          if (changes.gemini_api_key) {
+            setGeminiApiKey(changes.gemini_api_key.newValue || '');
+          }
           if (changes.pendingEnhanceText && changes.pendingEnhanceText.newValue) {
             setAiInputText(changes.pendingEnhanceText.newValue);
             setCurrentTab('ai');
@@ -99,6 +116,7 @@ export default function App() {
       setClips(sorted);
       setGroqApiKey(localStorage.getItem('groq_api_key') || '');
       setGroqModel(localStorage.getItem('groq_model') || 'llama-3.3-70b-versatile');
+      setGeminiApiKey(localStorage.getItem('gemini_api_key') || '');
     }
   }, []);
 
@@ -213,18 +231,20 @@ export default function App() {
     }));
   };
 
-  // Save Groq Settings
+  // Save Settings
   const handleSaveSettings = () => {
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
       chrome.storage.local.set({ 
         groq_api_key: groqApiKey,
-        groq_model: groqModel
+        groq_model: groqModel,
+        gemini_api_key: geminiApiKey
       }, () => {
         setShowSettings(false);
       });
     } else {
       localStorage.setItem('groq_api_key', groqApiKey);
       localStorage.setItem('groq_model', groqModel);
+      localStorage.setItem('gemini_api_key', geminiApiKey);
       setShowSettings(false);
     }
   };
@@ -314,6 +334,153 @@ export default function App() {
     setCurrentTab('ai');
   };
 
+  // Smart Page & Article Summarizer
+  const handleSummarizePage = () => {
+    if (isSummarizing) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setSummarizerError("No internet connection detected. Please check your network connection.");
+      return;
+    }
+    
+    setIsSummarizing(true);
+    setSummarizerError(null);
+    setSummaryOutput('');
+    setExtractedMeta(null);
+    setCopiedSummary(false);
+    setPushedSummary(false);
+
+    if (typeof chrome === 'undefined' || !chrome.tabs || !chrome.tabs.query) {
+      // Fallback for development/testing outside Chrome extension
+      setTimeout(() => {
+        const mockText = "This is a mock article text simulated in development mode. In the actual chrome extension, this would scrape the webpage content and send it to the Gemini 1.5 Flash API for summarization.";
+        setExtractedMeta({ title: "Mock Dev Article", url: "https://example.com/mock-article" });
+        
+        summarizeContent(mockText, summaryFormat)
+          .then((summary) => {
+            setSummaryOutput(summary);
+            setIsSummarizing(false);
+          })
+          .catch((err) => {
+            setIsSummarizing(false);
+            if (err.message === "GEMINI_API_KEY_MISSING") {
+              setSummarizerError("Gemini API key is missing. Please configure it in Settings.");
+            } else {
+              setSummarizerError(err.message || "Failed to generate summary.");
+            }
+          });
+      }, 1000);
+      return;
+    }
+
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const activeTab = tabs[0];
+      if (!activeTab) {
+        setIsSummarizing(false);
+        setSummarizerError("No active tab found.");
+        return;
+      }
+
+      // Check if URL is standard web page
+      const isWebPage = activeTab.url && (activeTab.url.startsWith("http://") || activeTab.url.startsWith("https://"));
+      if (!isWebPage) {
+        setIsSummarizing(false);
+        setSummarizerError("Extraction is only supported on standard web pages (http/https).");
+        return;
+      }
+
+      chrome.tabs.sendMessage(activeTab.id, { action: "EXTRACT_PAGE_TEXT" }, (response) => {
+        const lastError = chrome.runtime.lastError;
+        if (lastError) {
+          console.error("Scraping error:", lastError.message);
+          setIsSummarizing(false);
+          setSummarizerError("Could not connect to the page. Please refresh the tab and try again.");
+          return;
+        }
+
+        if (!response || response.error) {
+          setIsSummarizing(false);
+          setSummarizerError(response?.error || "Failed to extract content from page.");
+          return;
+        }
+
+        const { title, content, url } = response;
+        if (!content || !content.trim()) {
+          setIsSummarizing(false);
+          setSummarizerError("No readable article content could be extracted from this page.");
+          return;
+        }
+
+        setExtractedMeta({ title, url });
+
+        // Let's summarize the content
+        summarizeContent(content, summaryFormat)
+          .then((summary) => {
+            setSummaryOutput(summary);
+            setIsSummarizing(false);
+          })
+          .catch((err) => {
+            setIsSummarizing(false);
+            if (err.message === "GEMINI_API_KEY_MISSING") {
+              setSummarizerError("Gemini API key is missing. Please configure it in Settings.");
+            } else if (err.message === "NO_INTERNET") {
+              setSummarizerError("No internet connection detected. Please check your network connection.");
+            } else {
+              setSummarizerError(err.message || "Failed to summarize page content.");
+            }
+          });
+      });
+    });
+  };
+
+  // Copy Summary
+  const handleCopySummary = async () => {
+    if (!summaryOutput) return;
+    try {
+      await navigator.clipboard.writeText(summaryOutput);
+      setCopiedSummary(true);
+      setTimeout(() => setCopiedSummary(false), 2000);
+    } catch (err) {
+      console.error('Failed to copy summary:', err);
+    }
+  };
+
+  // Push Summary to Clipboard Stack
+  const handlePushSummaryToStack = () => {
+    if (!summaryOutput.trim()) return;
+    const timestamp = Date.now();
+    const id = `clip_${timestamp}_${Math.random().toString(36).substring(2, 11)}`;
+    const formatLabel = summaryFormat === 'bullets' 
+      ? 'Bullets' 
+      : summaryFormat === 'executive' 
+        ? 'Executive TL;DR' 
+        : 'Action Items';
+    
+    const pageTitle = extractedMeta?.title || "Web Page";
+    const pageUrl = extractedMeta?.url || "";
+
+    const newClip = {
+      id,
+      text: summaryOutput,
+      url: pageUrl,
+      title: `AI Summary (${formatLabel}): ${pageTitle}`,
+      timestamp
+    };
+
+    const updatedClips = [newClip, ...clips];
+    
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ clips: updatedClips }, () => {
+        setPushedSummary(true);
+        setTimeout(() => setPushedSummary(false), 2000);
+      });
+    } else {
+      setClips(updatedClips);
+      localStorage.setItem('clips', JSON.stringify(updatedClips));
+      setPushedSummary(true);
+      setTimeout(() => setPushedSummary(false), 2000);
+    }
+  };
+
   // Helpers
   const getDomain = (urlStr) => {
     try {
@@ -401,6 +568,17 @@ export default function App() {
           <Sparkles className="w-3.5 h-3.5 text-violet-400" />
           <span>AI Text Enhancer</span>
         </button>
+        <button
+          onClick={() => setCurrentTab('summarizer')}
+          className={`flex-1 flex items-center justify-center space-x-1.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
+            currentTab === 'summarizer'
+              ? 'bg-slate-900 border border-slate-800 text-violet-400 shadow-sm'
+              : 'text-slate-400 hover:text-slate-200 border border-transparent'
+          }`}
+        >
+          <FileText className="w-3.5 h-3.5 text-violet-400" />
+          <span>AI Summarizer</span>
+        </button>
       </div>
 
       {/* TABS CONTENT */}
@@ -475,7 +653,7 @@ export default function App() {
                     </div>
                     <div className="flex items-center space-x-1.5 border-t border-slate-800/40 pt-1.5">
                       <Sparkles className="w-3 h-3 text-violet-400" />
-                      <span><strong>Alt + E</strong> to enhance selection</span>
+                      <span><strong>Alt + Shift + E</strong> to enhance selection</span>
                     </div>
                   </div>
                 )}
@@ -846,6 +1024,141 @@ export default function App() {
         </main>
       )}
 
+      {currentTab === 'summarizer' && (
+        <main className="flex-1 overflow-y-auto px-4 py-3 flex flex-col space-y-3">
+          {/* Format selector and action button */}
+          <div className="flex items-end space-x-2">
+            <div className="flex-1 flex flex-col space-y-1">
+              <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
+                Summary Format
+              </label>
+              <select
+                value={summaryFormat}
+                onChange={(e) => setSummaryFormat(e.target.value)}
+                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50 cursor-pointer"
+              >
+                <option value="bullets">Bullets (3-5 points)</option>
+                <option value="executive">Executive TL;DR</option>
+                <option value="actionable">Action Items</option>
+              </select>
+            </div>
+
+            <button
+              onClick={handleSummarizePage}
+              disabled={isSummarizing}
+              className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all flex items-center space-x-1 ${
+                isSummarizing
+                  ? 'bg-slate-850 text-slate-500 cursor-not-allowed border border-slate-800'
+                  : 'bg-violet-600 hover:bg-violet-500 text-white shadow-[0_4px_12px_rgba(124,58,237,0.2)] border border-violet-500'
+              }`}
+            >
+              {isSummarizing ? (
+                <>
+                  <RefreshCw className="w-3 h-3 animate-spin text-violet-300" />
+                  <span>Summarizing...</span>
+                </>
+              ) : (
+                <>
+                  <FileText className="w-3 h-3 text-violet-300" />
+                  <span>Summarize Page</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Error display */}
+          {summarizerError && (
+            <div className="bg-red-950/20 border border-red-500/20 rounded-lg p-2.5 flex flex-col space-y-1.5">
+              <p className="text-[10px] text-red-300 leading-normal">{summarizerError}</p>
+              {summarizerError.includes("API key") && (
+                <button
+                  onClick={() => setShowSettings(true)}
+                  className="self-start text-[9px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 px-2 py-0.5 rounded transition-colors font-semibold"
+                >
+                  Configure API Key
+                </button>
+              )}
+            </div>
+          )}
+
+          {/* Metadata info */}
+          {extractedMeta && (
+            <div className="bg-slate-900/30 border border-slate-850 rounded-lg p-2 text-[10px] text-slate-400 space-y-0.5">
+              <div className="font-semibold text-slate-350 truncate">Source: {extractedMeta.title}</div>
+              <div className="truncate text-slate-500 text-[9px]">{extractedMeta.url}</div>
+            </div>
+          )}
+
+          {/* Loading state skeleton */}
+          {isSummarizing && (
+            <div className="flex-1 flex flex-col space-y-2.5 min-h-[140px] animate-pulse">
+              <div className="h-3 bg-slate-800/45 rounded w-1/3"></div>
+              <div className="flex-1 bg-slate-900/40 border border-slate-850 rounded-lg p-3 space-y-2">
+                <div className="h-2.5 bg-slate-800/30 rounded w-full"></div>
+                <div className="h-2.5 bg-slate-800/30 rounded w-5/6"></div>
+                <div className="h-2.5 bg-slate-800/30 rounded w-4/5"></div>
+                <div className="h-2.5 bg-slate-800/30 rounded w-full"></div>
+              </div>
+            </div>
+          )}
+
+          {/* Summary output text */}
+          {!isSummarizing && summaryOutput && (
+            <div className="flex-1 flex flex-col space-y-1.5 min-h-[140px]">
+              <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider">AI Summary</span>
+              <div className="flex-1 bg-slate-900/60 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 overflow-y-auto whitespace-pre-wrap select-text leading-relaxed min-h-[90px] max-h-[180px]">
+                {summaryOutput}
+              </div>
+
+              {/* Action buttons */}
+              <div className="flex items-center space-x-1.5 pt-1">
+                <button
+                  onClick={handleCopySummary}
+                  className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center space-x-1 ${
+                    copiedSummary
+                      ? 'bg-emerald-600/15 border-emerald-500/35 text-emerald-400'
+                      : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-slate-100'
+                  }`}
+                >
+                  {copiedSummary ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-400" />
+                      <span>Copied Summary!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3 text-slate-400" />
+                      <span>Copy Summary</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  onClick={handlePushSummaryToStack}
+                  className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center space-x-1 ${
+                    pushedSummary
+                      ? 'bg-emerald-600/15 border-emerald-500/35 text-emerald-400'
+                      : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-slate-100'
+                  }`}
+                >
+                  {pushedSummary ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-400" />
+                      <span>Pushed to Stack!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Clipboard className="w-3 h-3 text-slate-400" />
+                      <span>Push to Stack</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
+      )}
+
       {/* SETTINGS MODAL */}
       {showSettings && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -896,7 +1209,7 @@ export default function App() {
               </div>
 
               {/* Model selection dropdown */}
-              <div className="space-y-1">
+              <div className="space-y-1 font-sans">
                 <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">
                   Groq LLM Model
                 </label>
@@ -908,6 +1221,40 @@ export default function App() {
                   <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
                   <option value="llama3-8b-8192">llama3-8b-8192</option>
                 </select>
+              </div>
+
+              {/* Gemini API Key Input */}
+              <div className="space-y-1 pt-1.5 border-t border-slate-800/60">
+                <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">
+                  Gemini API Key
+                </label>
+                <div className="relative">
+                  <input
+                    type={showGeminiApiKey ? "text" : "password"}
+                    value={geminiApiKey}
+                    onChange={(e) => setGeminiApiKey(e.target.value)}
+                    placeholder="AIzaSy..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-2.5 pr-8 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowGeminiApiKey(!showGeminiApiKey)}
+                    className="absolute right-2 top-2 text-slate-500 hover:text-slate-300"
+                  >
+                    {showGeminiApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+                <p className="text-[8px] text-slate-500 leading-normal">
+                  Get a free key at{" "}
+                  <a 
+                    href="https://aistudio.google.com/app/apikey" 
+                    target="_blank" 
+                    rel="noreferrer"
+                    className="text-violet-400 hover:underline"
+                  >
+                    aistudio.google.com
+                  </a>
+                </p>
               </div>
             </div>
 

@@ -115,7 +115,7 @@ function showToast(messageText, count) {
   }, 2500);
 }
 
-// 2. Keyboard combinations Alt + C and Alt + E listener
+// 2. Keyboard combinations Alt + C and Alt + Shift + E listener
 window.addEventListener("keydown", (e) => {
   if (e.altKey && (e.key === "c" || e.key === "C")) {
     const selectedText = window.getSelection().toString().trim();
@@ -150,7 +150,7 @@ window.addEventListener("keydown", (e) => {
       console.warn("OmniToolkit: Context invalidation caught -", err.message);
       showToast("Extension updated. Please refresh this page!", undefined);
     }
-  } else if (e.altKey && (e.key === "e" || e.key === "E")) {
+  } else if (e.altKey && e.shiftKey && (e.key === "e" || e.key === "E")) {
     const selectedText = window.getSelection().toString().trim();
     
     if (!selectedText) {
@@ -224,5 +224,66 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
     showToast(request.message, request.count);
     sendResponse({ success: true });
+  } else if (request.action === "EXTRACT_PAGE_TEXT") {
+    try {
+      const textContent = extractMainContent();
+      sendResponse({
+        title: document.title || "Web Page",
+        content: textContent,
+        url: window.location.href
+      });
+    } catch (err) {
+      console.error("OmniToolkit content script extraction error:", err);
+      sendResponse({ error: err.message });
+    }
   }
 });
+
+// 5. DOM scraper helper for selective article/body content extraction
+function extractMainContent() {
+  const ignoredTags = ['nav', 'footer', 'script', 'style', 'noscript', 'iframe', 'aside', 'header'];
+  
+  // Try to find standard containers
+  let container = document.querySelector('article') || document.querySelector('main') || document.querySelector('[role="main"]');
+  if (!container) {
+    container = document.body;
+  }
+  
+  const texts = [];
+  
+  function walk(node) {
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      const tagName = node.tagName.toLowerCase();
+      
+      // Skip ignored tags
+      if (ignoredTags.includes(tagName)) {
+        return;
+      }
+      
+      // Skip hidden elements
+      const style = window.getComputedStyle(node);
+      if (style.display === 'none' || style.visibility === 'hidden') {
+        return;
+      }
+      
+      // If it is a leaf block element or contains text directly
+      if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', 'td', 'blockquote'].includes(tagName)) {
+        const text = node.innerText || node.textContent;
+        const cleanText = text.trim();
+        if (cleanText) {
+          texts.push(cleanText);
+        }
+        return; // Don't descend further to avoid duplicate text
+      }
+    }
+    
+    // Descend into child nodes
+    for (let child = node.firstChild; child; child = child.nextSibling) {
+      walk(child);
+    }
+  }
+  
+  walk(container);
+  
+  return texts.join('\n\n');
+}
