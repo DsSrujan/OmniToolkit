@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "OmniToolkit",
+  "version": "1.0.0",
+  "description": "An all-in-one browser workspace extension that enhances productivity, web research, text editing, and browsing safety.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "sidePanel",
+    "contextMenus"
+  ],
+  "background": {
+    "service_worker": "src/background/index.js",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "OmniToolkit"
+  },
+  "side_panel": {
+    "default_path": "index.html"
+  },
+  "content_scripts": [
+    {
+      "js": ["src/content/index.js"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

@@ -1,0 +1,162 @@
+// content.js - OmniToolkit Content Script
+
+// 1. Toast Notification system using Shadow DOM for style isolation
+function showToast(messageText, count) {
+  // Find or create toast container
+  let container = document.getElementById("omnitoolkit-toast-container");
+  if (!container) {
+    container = document.createElement("div");
+    container.id = "omnitoolkit-toast-container";
+    container.style.position = "fixed";
+    container.style.top = "24px";
+    container.style.right = "24px";
+    container.style.zIndex = "2147483647"; // Max z-index to overlay everything
+    document.body.appendChild(container);
+  }
+
+  // Use Shadow DOM to prevent host site CSS from breaking our design
+  const shadowRoot = container.shadowRoot || container.attachShadow({ mode: "open" });
+  
+  // Clear any existing element in shadow DOM (or keep style)
+  shadowRoot.innerHTML = "";
+
+  // Add styles
+  const style = document.createElement("style");
+  style.textContent = `
+    .toast {
+      display: flex;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      padding: 12px 20px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      margin-bottom: 10px;
+      transform: translateY(-20px) scale(0.95);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      backdrop-filter: blur(8px);
+    }
+    .toast.show {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .toast.hide {
+      transform: translateY(-20px) scale(0.95);
+      opacity: 0;
+    }
+    .icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-right: 10px;
+      color: #a78bfa;
+      font-size: 16px;
+      animation: pulse 1.5s infinite;
+    }
+    .badge {
+      background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%);
+      color: #ffffff;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 11px;
+      margin-left: 12px;
+      font-weight: 600;
+      box-shadow: 0 2px 4px rgba(124, 58, 237, 0.3);
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.15); }
+    }
+  `;
+  shadowRoot.appendChild(style);
+
+  // Toast item
+  const toast = document.createElement("div");
+  toast.className = "toast";
+
+  const icon = document.createElement("span");
+  icon.className = "icon";
+  icon.innerHTML = "⚡";
+  toast.appendChild(icon);
+
+  const textNode = document.createElement("span");
+  textNode.textContent = messageText;
+  toast.appendChild(textNode);
+
+  if (count !== undefined) {
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = `${count} clip${count > 1 ? 's' : ''}`;
+    toast.appendChild(badge);
+  }
+
+  shadowRoot.appendChild(toast);
+
+  // Animate Entrance
+  setTimeout(() => {
+    toast.classList.add("show");
+  }, 10);
+
+  // Animate Exit & Cleanup
+  setTimeout(() => {
+    toast.classList.remove("show");
+    toast.classList.add("hide");
+    setTimeout(() => {
+      toast.remove();
+      // If there are no toasts left, remove the container
+      if (shadowRoot.querySelectorAll(".toast").length === 0) {
+        container.remove();
+      }
+    }, 300);
+  }, 2500);
+}
+
+// 2. Keyboard combination Alt + C listener
+window.addEventListener("keydown", (e) => {
+  if (e.altKey && (e.key === "c" || e.key === "C")) {
+    const selectedText = window.getSelection().toString().trim();
+    
+    if (!selectedText) {
+      showToast("Highlight text to clip!", undefined);
+      return;
+    }
+
+    // Safely send selection to background script, handling context invalidation gracefully
+    try {
+      if (!chrome.runtime || !chrome.runtime.id) {
+        showToast("Extension updated. Please refresh the page!", undefined);
+        return;
+      }
+
+      chrome.runtime.sendMessage({
+        action: "add-clip",
+        clipText: selectedText,
+        url: window.location.href,
+        title: document.title || "Web Selection"
+      }, (response) => {
+        const lastError = chrome.runtime.lastError;
+        if (lastError) {
+          console.warn("OmniToolkit: message warning -", lastError.message);
+          if (lastError.message.includes("context invalidated") || lastError.message.includes("Extension context invalidated")) {
+            showToast("Extension updated. Please refresh this page!", undefined);
+          }
+        }
+      });
+    } catch (err) {
+      console.warn("OmniToolkit: Context invalidation caught -", err.message);
+      showToast("Extension updated. Please refresh this page!", undefined);
+    }
+  }
+});
+
+// 3. Background Message listener (for context menu clipping)
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.action === "show-toast") {
+    showToast(request.message, request.count);
+    sendResponse({ success: true });
+  }
+});
