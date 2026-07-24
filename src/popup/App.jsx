@@ -18,10 +18,23 @@ import {
   RefreshCw,
   Eye,
   EyeOff,
-  FileText
+  FileText,
+  Bookmark
 } from 'lucide-react';
 import { enhanceTextStream } from '../services/groq';
 import { summarizeContent } from '../services/gemini';
+import Header from '../components/Header';
+import AuthModal from '../components/AuthModal';
+import PromptVault from '../components/PromptVault';
+import { auth } from '../services/firebase';
+import { signOut } from 'firebase/auth';
+import { 
+  initializeAuthSync, 
+  saveUserSettings, 
+  saveClip, 
+  deleteClip 
+} from '../services/cloudStorage';
+
 
 export default function App() {
   const [clips, setClips] = useState([]);
@@ -31,6 +44,8 @@ export default function App() {
   const [showConfirmClear, setShowConfirmClear] = useState(false);
   const [expandedClipIds, setExpandedClipIds] = useState({});
   const [selectedClipIds, setSelectedClipIds] = useState([]);
+  const [user, setUser] = useState(null);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
   // Feature 2: AI Enhancer & Settings states
   const [currentTab, setCurrentTab] = useState('clipboard'); // 'clipboard', 'ai', or 'summarizer'
@@ -63,6 +78,24 @@ export default function App() {
     clip.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     clip.url.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  // Initialize Auth Sync Observer
+  useEffect(() => {
+    const unsub = initializeAuthSync((currentUser) => {
+      setUser(currentUser);
+    });
+    return () => {
+      if (unsub) unsub();
+    };
+  }, []);
+
+  const handleSignOut = async () => {
+    try {
+      await signOut(auth);
+    } catch (err) {
+      console.error("Sign out failed:", err);
+    }
+  };
 
   // Sync clips and load settings on mount
   useEffect(() => {
@@ -132,30 +165,18 @@ export default function App() {
   };
 
   // Delete individual item
-  const handleDeleteItem = (id) => {
-    const updatedClips = clips.filter(clip => clip.id !== id);
+  const handleDeleteItem = async (id) => {
     setSelectedClipIds(prev => prev.filter(x => x !== id));
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.set({ clips: updatedClips });
-    } else {
-      setClips(updatedClips);
-      localStorage.setItem('clips', JSON.stringify(updatedClips));
-    }
+    await deleteClip(id);
   };
 
   // Clear all clips
-  const handleClearAll = () => {
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.set({ clips: [] }, () => {
-        setSelectedClipIds([]);
-        setShowConfirmClear(false);
-      });
-    } else {
-      setClips([]);
-      setSelectedClipIds([]);
-      setShowConfirmClear(false);
-      localStorage.setItem('clips', JSON.stringify([]));
+  const handleClearAll = async () => {
+    for (const clip of clips) {
+      await deleteClip(clip.id);
     }
+    setSelectedClipIds([]);
+    setShowConfirmClear(false);
   };
 
   // Toggle selection of a single clip
@@ -177,16 +198,12 @@ export default function App() {
   };
 
   // Delete all selected clips
-  const handleDeleteSelected = () => {
-    const updatedClips = clips.filter(clip => !selectedClipIds.includes(clip.id));
+  const handleDeleteSelected = async () => {
+    for (const id of selectedClipIds) {
+      await deleteClip(id);
+    }
     setSelectedClipIds([]);
     setShowConfirmClear(false);
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.set({ clips: updatedClips });
-    } else {
-      setClips(updatedClips);
-      localStorage.setItem('clips', JSON.stringify(updatedClips));
-    }
   };
 
   // Batch copy and merge selected or all clips (sorted chronologically - oldest first)
@@ -232,21 +249,14 @@ export default function App() {
   };
 
   // Save Settings
-  const handleSaveSettings = () => {
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.set({ 
-        groq_api_key: groqApiKey,
-        groq_model: groqModel,
-        gemini_api_key: geminiApiKey
-      }, () => {
-        setShowSettings(false);
-      });
-    } else {
-      localStorage.setItem('groq_api_key', groqApiKey);
-      localStorage.setItem('groq_model', groqModel);
-      localStorage.setItem('gemini_api_key', geminiApiKey);
-      setShowSettings(false);
-    }
+  const handleSaveSettings = async () => {
+    await saveUserSettings({
+      groqApiKey,
+      groqModel,
+      geminiApiKey,
+      defaultSummaryFormat: summaryFormat
+    });
+    setShowSettings(false);
   };
 
   // Enhance Text with Groq API
@@ -297,7 +307,7 @@ export default function App() {
   };
 
   // Push Enhanced Output to Multi-Clipboard stack (Feature 1)
-  const handlePushToStack = () => {
+  const handlePushToStack = async () => {
     if (!aiOutputText.trim()) return;
     const timestamp = Date.now();
     const id = `clip_${timestamp}_${Math.random().toString(36).substring(2, 11)}`;
@@ -311,19 +321,9 @@ export default function App() {
       timestamp
     };
 
-    const updatedClips = [newClip, ...clips];
-    
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.set({ clips: updatedClips }, () => {
-        setPushedEnhanced(true);
-        setTimeout(() => setPushedEnhanced(false), 2000);
-      });
-    } else {
-      setClips(updatedClips);
-      localStorage.setItem('clips', JSON.stringify(updatedClips));
-      setPushedEnhanced(true);
-      setTimeout(() => setPushedEnhanced(false), 2000);
-    }
+    await saveClip(newClip);
+    setPushedEnhanced(true);
+    setTimeout(() => setPushedEnhanced(false), 2000);
   };
 
   // Quick Action to enhance stack item
@@ -445,7 +445,7 @@ export default function App() {
   };
 
   // Push Summary to Clipboard Stack
-  const handlePushSummaryToStack = () => {
+  const handlePushSummaryToStack = async () => {
     if (!summaryOutput.trim()) return;
     const timestamp = Date.now();
     const id = `clip_${timestamp}_${Math.random().toString(36).substring(2, 11)}`;
@@ -466,19 +466,9 @@ export default function App() {
       timestamp
     };
 
-    const updatedClips = [newClip, ...clips];
-    
-    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.set({ clips: updatedClips }, () => {
-        setPushedSummary(true);
-        setTimeout(() => setPushedSummary(false), 2000);
-      });
-    } else {
-      setClips(updatedClips);
-      localStorage.setItem('clips', JSON.stringify(updatedClips));
-      setPushedSummary(true);
-      setTimeout(() => setPushedSummary(false), 2000);
-    }
+    await saveClip(newClip);
+    setPushedSummary(true);
+    setTimeout(() => setPushedSummary(false), 2000);
   };
 
   // Helpers
@@ -506,79 +496,63 @@ export default function App() {
     <div className="flex flex-col h-[550px] w-full bg-slate-950 text-slate-100 selection:bg-violet-500/30 selection:text-violet-200">
       
       {/* HEADER */}
-      <header className="flex items-center justify-between px-4 py-3 bg-slate-900/60 border-b border-slate-800 backdrop-blur-md sticky top-0 z-10">
-        <div className="flex items-center space-x-2">
-          <div className="p-1.5 bg-violet-600/20 border border-violet-500/30 rounded-lg">
-            <Clipboard className="w-5 h-5 text-violet-400" />
-          </div>
-          <div>
-            <h1 className="text-base font-bold tracking-tight bg-gradient-to-r from-violet-400 to-indigo-400 bg-clip-text text-transparent">
-              OmniToolkit
-            </h1>
-            <p className="text-[10px] text-slate-400 leading-none">Multi-Clipboard</p>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-1.5">
-          {clips.length > 0 && currentTab === 'clipboard' && (
-            <span className="text-xs bg-slate-800 text-slate-300 font-semibold px-2 py-0.5 rounded-full border border-slate-700 mr-1.5">
-              {clips.length}
-            </span>
-          )}
-          {typeof chrome !== 'undefined' && chrome.sidePanel && (
-            <button 
-              onClick={handleOpenSidePanel}
-              className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-violet-400 transition-colors"
-              title="Open in Side Panel"
-            >
-              <Columns className="w-4 h-4" />
-            </button>
-          )}
-          <button 
-            onClick={() => setShowSettings(true)}
-            className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-violet-400 transition-colors"
-            title="Settings"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-        </div>
-      </header>
+      <Header
+        clipsCount={clips.length}
+        currentTab={currentTab}
+        onOpenSettings={() => setShowSettings(true)}
+        onOpenAuth={() => setIsAuthModalOpen(true)}
+        user={user}
+        onSignOut={handleSignOut}
+      />
 
       {/* TABS SWITCHER */}
-      <div className="flex border-b border-slate-900 bg-slate-950/40 p-1">
-        <button
-          onClick={() => setCurrentTab('clipboard')}
-          className={`flex-1 flex items-center justify-center space-x-1.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-            currentTab === 'clipboard'
-              ? 'bg-slate-900 border border-slate-800 text-violet-400 shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 border border-transparent'
-          }`}
-        >
-          <Clipboard className="w-3.5 h-3.5" />
-          <span>Clipboard Stack</span>
-        </button>
-        <button
-          onClick={() => setCurrentTab('ai')}
-          className={`flex-1 flex items-center justify-center space-x-1.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-            currentTab === 'ai'
-              ? 'bg-slate-900 border border-slate-800 text-violet-400 shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 border border-transparent'
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5 text-violet-400" />
-          <span>AI Text Enhancer</span>
-        </button>
-        <button
-          onClick={() => setCurrentTab('summarizer')}
-          className={`flex-1 flex items-center justify-center space-x-1.5 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-            currentTab === 'summarizer'
-              ? 'bg-slate-900 border border-slate-800 text-violet-400 shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 border border-transparent'
-          }`}
-        >
-          <FileText className="w-3.5 h-3.5 text-violet-400" />
-          <span>AI Summarizer</span>
-        </button>
+      <div className="px-4 py-2 flex-shrink-0">
+        <div className="flex items-center space-x-1 bg-slate-900/85 p-1 rounded-xl border border-slate-800/80 overflow-x-auto no-scrollbar">
+          <button
+            onClick={() => setCurrentTab('clipboard')}
+            className={`flex-1 flex-shrink-0 flex items-center justify-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              currentTab === 'clipboard'
+                ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
+            }`}
+          >
+            <Clipboard className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="whitespace-nowrap">Clipboard</span>
+          </button>
+          <button
+            onClick={() => setCurrentTab('ai')}
+            className={`flex-1 flex-shrink-0 flex items-center justify-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              currentTab === 'ai'
+                ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="whitespace-nowrap">Enhancer</span>
+          </button>
+          <button
+            onClick={() => setCurrentTab('summarizer')}
+            className={`flex-1 flex-shrink-0 flex items-center justify-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              currentTab === 'summarizer'
+                ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
+            }`}
+          >
+            <FileText className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="whitespace-nowrap">Summarizer</span>
+          </button>
+          <button
+            onClick={() => setCurrentTab('vault')}
+            className={`flex-1 flex-shrink-0 flex items-center justify-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+              currentTab === 'vault'
+                ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 shadow-sm'
+                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
+            }`}
+          >
+            <Bookmark className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="whitespace-nowrap">Vault</span>
+          </button>
+        </div>
       </div>
 
       {/* TABS CONTENT */}
@@ -1159,6 +1133,12 @@ export default function App() {
         </main>
       )}
 
+      {currentTab === 'vault' && (
+        <div className="flex-1 overflow-hidden">
+          <PromptVault onOpenAuth={() => setIsAuthModalOpen(true)} />
+        </div>
+      )}
+
       {/* SETTINGS MODAL */}
       {showSettings && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
@@ -1167,7 +1147,7 @@ export default function App() {
               <h2 className="text-xs font-bold text-slate-200">OmniToolkit Settings</h2>
               <button 
                 onClick={() => setShowSettings(false)}
-                className="text-slate-500 hover:text-slate-300 transition-colors"
+                className="text-slate-500 hover:text-slate-350 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1195,7 +1175,7 @@ export default function App() {
                     {showApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
                 </div>
-                <p className="text-[8px] text-slate-500 leading-normal">
+                <p className="text-[8px] text-slate-550 leading-normal">
                   Get a free key at{" "}
                   <a 
                     href="https://console.groq.com/keys" 
@@ -1239,12 +1219,12 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setShowGeminiApiKey(!showGeminiApiKey)}
-                    className="absolute right-2 top-2 text-slate-500 hover:text-slate-300"
+                    className="absolute right-2 top-2 text-slate-500 hover:text-slate-355"
                   >
                     {showGeminiApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
                 </div>
-                <p className="text-[8px] text-slate-500 leading-normal">
+                <p className="text-[8px] text-slate-550 leading-normal">
                   Get a free key at{" "}
                   <a 
                     href="https://aistudio.google.com/app/apikey" 
@@ -1276,6 +1256,12 @@ export default function App() {
           </div>
         </div>
       )}
+
+      {/* AUTH MODAL */}
+      <AuthModal 
+        isOpen={isAuthModalOpen} 
+        onClose={() => setIsAuthModalOpen(false)} 
+      />
 
     </div>
   );
