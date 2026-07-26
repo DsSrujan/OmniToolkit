@@ -152,28 +152,24 @@ export default function PromptVault({ onOpenAuth }) {
     <div className="flex flex-col h-full overflow-hidden relative">
       
       {/* Sync Status Banner */}
-      <div className={`px-4 py-1.5 flex items-center justify-between text-[10px] border-b ${
-        isLoggedIn 
-          ? 'bg-emerald-950/20 border-emerald-900/30 text-emerald-400' 
-          : 'bg-amber-950/20 border-amber-900/30 text-amber-400'
-      }`}>
-        <div className="flex items-center space-x-1.5">
+      <div className="px-4 py-1.5 flex items-center justify-between text-[10px] bg-zinc-950/40 border-b border-neutral-700/80 text-zinc-400">
+        <div className="flex items-center space-x-2">
           {isLoggedIn ? (
             <>
-              <Cloud className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
-              <span className="font-semibold">Cloud Synced</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 text-emerald-500 animate-indicator-pulse" />
+              <span className="font-medium text-zinc-400">Cloud Synced</span>
             </>
           ) : (
             <>
-              <CloudOff className="w-3.5 h-3.5 text-amber-400" />
-              <span className="font-semibold">Upgrade / Sign In to Sync</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 text-amber-500" />
+              <span className="font-medium text-zinc-500">Local Mode (Sign in to sync)</span>
             </>
           )}
         </div>
         {!isLoggedIn && (
           <button 
             onClick={onOpenAuth}
-            className="text-[9px] bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 font-bold px-2 py-0.5 rounded border border-amber-500/20 transition-colors"
+            className="text-[9.5px] bg-zinc-900 hover:bg-zinc-850 text-zinc-350 font-medium px-2 py-0.5 rounded border border-neutral-700 transition-colors"
           >
             Sign In
           </button>
@@ -181,15 +177,15 @@ export default function PromptVault({ onOpenAuth }) {
       </div>
 
       {/* Action Bar */}
-      <div className="px-4 py-2 flex items-center space-x-2 bg-slate-950">
+      <div className="px-4 py-2.5 flex items-center space-x-2 bg-zinc-950/40 border-b border-neutral-700/60">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
+          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-zinc-500" strokeWidth={1.2} />
           <input
             type="text"
             placeholder="Search templates..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-900 border border-slate-850 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-505 focus:outline-none focus:border-violet-500/50"
+            className="w-full bg-neutral-900 border border-neutral-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
           />
         </div>
         <button
@@ -201,20 +197,20 @@ export default function PromptVault({ onOpenAuth }) {
             setTagsString('');
             setIsFormOpen(true);
           }}
-          className="p-1.5 bg-violet-600 hover:bg-violet-500 text-white rounded-lg border border-violet-500 flex items-center justify-center transition-colors"
+          className="p-1.5 text-zinc-950 rounded-lg flex items-center justify-center transition-all active:scale-[0.98] tactile-button-primary"
           title="New Prompt Template"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" strokeWidth={2} />
         </button>
       </div>
 
       {/* Prompts Grid */}
-      <div className="flex-1 overflow-y-auto px-4 pb-4 space-y-3">
+      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-2.5">
         {filteredPrompts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-10 text-center bg-slate-900/15 border border-dashed border-slate-850 rounded-2xl p-6">
-            <AlertCircle className="w-6 h-6 text-slate-500 mb-2" />
-            <h3 className="text-xs font-semibold text-slate-300">No prompt templates</h3>
-            <p className="text-[10px] text-slate-500 mt-1 max-w-[200px]">
+          <div className="flex flex-col items-center justify-center py-10 text-center bg-zinc-900/10 border border-dashed border-neutral-700/80 rounded-xl p-6">
+            <AlertCircle className="w-5 h-5 text-zinc-500 mb-2" strokeWidth={1.2} />
+            <h3 className="text-xs font-medium text-zinc-300">No prompt templates</h3>
+            <p className="text-[10px] text-zinc-500 mt-1 max-w-[200px] leading-relaxed">
               {searchQuery ? "Try refining your search query." : "Click the + button to save your first AI prompt template."}
             </p>
           </div>
@@ -225,74 +221,73 @@ export default function PromptVault({ onOpenAuth }) {
               return (
                 <div 
                   key={prompt.id}
-                  className="bg-slate-900/40 border border-slate-850 rounded-xl p-3 hover:border-slate-750 hover:bg-slate-900/60 transition-all flex flex-col justify-between"
+                  className="bg-zinc-900/10 backdrop-blur-sm border border-neutral-700/80 rounded-xl p-3.5 hover:border-neutral-600 hover:bg-zinc-900/20 hover:shadow-[0_4px_16px_rgba(0,0,0,0.2)] hover:-translate-y-[0.5px] transition-all duration-300 flex flex-col justify-between group"
                 >
                   <div>
                     {/* Header */}
                     <div className="flex items-center justify-between mb-1.5">
                       <div className="flex items-center space-x-1.5 min-w-0">
-                        <span className="text-[8px] bg-violet-500/10 text-violet-300 font-semibold px-1.5 py-0.5 rounded border border-violet-500/20">
+                        <span className="text-[8px] font-mono bg-zinc-900 text-zinc-500 font-semibold px-1.5 py-0.5 rounded border border-neutral-700/60 tracking-wider uppercase">
                           {prompt.category || 'General'}
                         </span>
-                        <h4 className="text-xs font-bold text-slate-200 truncate" title={prompt.title}>
+                        <h4 className="text-[11.5px] font-medium text-zinc-200 truncate" title={prompt.title}>
                           {prompt.title}
                         </h4>
                       </div>
 
-                      <div className="flex items-center space-x-0.5">
+                      <div className="flex items-center space-x-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                         <button
                           onClick={() => handleEdit(prompt)}
-                          className="p-1 hover:bg-slate-850 text-slate-400 hover:text-slate-200 rounded transition-colors"
+                          className="p-1 hover:bg-zinc-900 text-zinc-500 hover:text-zinc-200 rounded transition-colors"
                           title="Edit Template"
                         >
-                          <Edit3 className="w-3 h-3" />
+                          <Edit3 className="w-3 h-3" strokeWidth={1.2} />
                         </button>
                         <button
                           onClick={() => handleDelete(prompt.id)}
-                          className="p-1 hover:bg-slate-850 text-slate-400 hover:text-red-400 rounded transition-colors"
+                          className="p-1 hover:bg-zinc-900 text-zinc-500 hover:text-red-450 rounded transition-colors"
                           title="Delete Template"
                         >
-                          <Trash2 className="w-3 h-3" />
+                          <Trash2 className="w-3 h-3" strokeWidth={1.2} />
                         </button>
                       </div>
                     </div>
 
                     {/* Content Preview */}
-                    <p className="text-xs text-slate-350 line-clamp-2 leading-relaxed mb-2.5 break-words">
+                    <p className="text-xs text-zinc-400 line-clamp-2 leading-relaxed mb-2.5 break-words">
                       {prompt.content}
                     </p>
                   </div>
 
                   {/* Tags & Action */}
-                  <div className="flex items-center justify-between pt-2 border-t border-slate-850/80">
+                  <div className="flex items-center justify-between pt-2.5 border-t border-neutral-700">
                     <div className="flex flex-wrap gap-1 max-w-[170px] overflow-hidden max-h-5">
                       {prompt.tags && prompt.tags.map((tag, i) => (
                         <span 
                           key={i} 
-                          className="flex items-center space-x-0.5 text-[8px] bg-slate-950 text-slate-400 px-1 py-0.2 rounded border border-slate-850"
+                          className="text-[8.5px] font-mono bg-zinc-900/40 text-zinc-500 px-1.5 py-0.2 rounded border border-neutral-700/80"
                         >
-                          <Tag className="w-1.5 h-1.5 text-slate-500" />
-                          <span>{tag}</span>
+                          #{tag}
                         </span>
                       ))}
                     </div>
 
                     <button
                       onClick={() => handleCopy(prompt)}
-                      className={`px-2 py-1 rounded-md text-[10px] font-bold border transition-all flex items-center space-x-1 ${
+                      className={`px-2.5 py-1 rounded-md text-[10px] font-semibold border transition-all flex items-center space-x-1 active:scale-[0.98] ${
                         copiedId === prompt.id
-                          ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.1)]'
-                          : 'bg-violet-600/10 hover:bg-violet-600/20 border-violet-500/20 text-violet-300'
+                          ? 'bg-zinc-950 border-emerald-850/80 text-emerald-400 shadow-sm'
+                          : 'tactile-button-zinc text-zinc-350 hover:text-white'
                       }`}
                     >
                       {copiedId === prompt.id ? (
                         <>
-                          <Check className="w-2.5 h-2.5" />
+                          <Check className="w-3 h-3" strokeWidth={1.2} />
                           <span>Copied!</span>
                         </>
                       ) : (
                         <>
-                          <Copy className="w-2.5 h-2.5" />
+                          <Copy className="w-3 h-3" strokeWidth={1.2} />
                           <span>{hasVars ? 'Fill & Copy' : 'Copy'}</span>
                         </>
                       )}
@@ -307,81 +302,81 @@ export default function PromptVault({ onOpenAuth }) {
 
       {/* NEW/EDIT PROMPT MODAL */}
       {isFormOpen && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-[280px] p-4 shadow-2xl space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-              <h3 className="text-xs font-bold text-slate-200">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-zinc-950 border border-neutral-700 rounded-xl w-full max-w-[300px] p-5 shadow-2xl space-y-4 transform transition-all animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-neutral-700 pb-2">
+              <h3 className="text-xs font-semibold text-zinc-200">
                 {editingPrompt ? 'Edit Template' : 'New Template'}
               </h3>
               <button 
                 onClick={() => setIsFormOpen(false)}
-                className="text-slate-500 hover:text-slate-300 transition-colors"
+                className="text-zinc-500 hover:text-zinc-300 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" strokeWidth={1.2} />
               </button>
             </div>
 
-            <form onSubmit={handleSave} className="space-y-3">
+            <form onSubmit={handleSave} className="space-y-3.5">
               <div className="space-y-1">
-                <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Template Title</label>
+                <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">Template Title</label>
                 <input
                   type="text"
                   placeholder="e.g. Code Reviewer"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-850 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                  className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
                   required
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Category</label>
+                <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">Category</label>
                 <input
                   type="text"
                   placeholder="e.g. Coding, Writing"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-850 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                  className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
                 />
               </div>
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Prompt Content</label>
-                  <span className="text-[8px] text-violet-400 font-bold">Use {"{{variable}}"}</span>
+                  <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">Prompt Content</label>
+                  <span className="text-[8px] text-zinc-500 font-medium">Use {"{{variable}}"}</span>
                 </div>
                 <textarea
                   placeholder="e.g. Review the following code for {{language}}:\n\n{{code}}"
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
                   rows={4}
-                  className="w-full bg-slate-950 border border-slate-850 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50 resize-none font-sans"
+                  className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all resize-none font-sans"
                   required
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Tags (comma-separated)</label>
+                <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">Tags (comma-separated)</label>
                 <input
                   type="text"
                   placeholder="e.g. swift, debug, reviewer"
                   value={tagsString}
                   onChange={(e) => setTagsString(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-850 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                  className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
                 />
               </div>
 
-              <div className="flex items-center space-x-2 pt-1">
+              <div className="flex items-center space-x-2 pt-1.5">
                 <button
                   type="submit"
-                  className="flex-1 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold rounded-lg transition-colors border border-violet-500"
+                  className="flex-1 py-2 text-zinc-950 text-xs font-bold rounded-lg transition-all active:scale-[0.98] tactile-button-primary"
                 >
                   Save
                 </button>
                 <button
                   type="button"
                   onClick={() => setIsFormOpen(false)}
-                  className="flex-1 py-1.5 bg-slate-850 hover:bg-slate-800 text-slate-350 text-xs font-bold rounded-lg transition-colors border border-slate-800"
+                  className="flex-1 py-2 text-zinc-350 text-xs font-bold rounded-lg transition-all active:scale-[0.98] tactile-button-zinc"
                 >
                   Cancel
                 </button>
@@ -393,25 +388,25 @@ export default function PromptVault({ onOpenAuth }) {
 
       {/* DYNAMIC VARIABLE FILLER MODAL */}
       {fillingPrompt && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-[280px] p-4 shadow-2xl space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-zinc-950 border border-neutral-700 rounded-xl w-full max-w-[300px] p-5 shadow-2xl space-y-4 transform transition-all animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-neutral-700 pb-2">
               <div>
-                <h3 className="text-xs font-bold text-slate-200">Compile Template</h3>
-                <p className="text-[8.5px] text-slate-500 leading-none mt-0.5">{fillingPrompt.title}</p>
+                <h3 className="text-xs font-semibold text-zinc-200">Compile Template</h3>
+                <p className="text-[9px] text-zinc-500 font-medium mt-0.5">{fillingPrompt.title}</p>
               </div>
               <button 
                 onClick={() => setFillingPrompt(null)}
-                className="text-slate-500 hover:text-slate-350 transition-colors"
+                className="text-zinc-500 hover:text-zinc-355 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" strokeWidth={1.2} />
               </button>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-4">
               {getVariables(fillingPrompt.content).map(v => (
                 <div key={v} className="space-y-1">
-                  <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">{v}</label>
+                  <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">{v}</label>
                   <input
                     type="text"
                     placeholder={`Enter value for ${v}`}
@@ -420,22 +415,22 @@ export default function PromptVault({ onOpenAuth }) {
                       ...variables,
                       [v]: e.target.value
                     })}
-                    className="w-full bg-slate-950 border border-slate-850 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                    className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
                   />
                 </div>
               ))}
 
-              <div className="flex items-center space-x-2 pt-1">
+              <div className="flex items-center space-x-2 pt-1.5">
                 <button
                   onClick={handleCopyCompiled}
-                  className="flex-1 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold rounded-lg transition-colors border border-violet-500 shadow-sm flex items-center justify-center space-x-1"
+                  className="flex-1 py-2 text-zinc-950 text-xs font-bold rounded-lg transition-all flex items-center justify-center space-x-1 active:scale-[0.98] tactile-button-primary"
                 >
-                  <Copy className="w-3.5 h-3.5" />
-                  <span>Copy Compiled</span>
+                  <Copy className="w-3.5 h-3.5" strokeWidth={1.2} />
+                  <span>Copy Template</span>
                 </button>
                 <button
                   onClick={() => setFillingPrompt(null)}
-                  className="flex-1 py-1.5 bg-slate-850 hover:bg-slate-800 text-slate-300 text-xs font-bold rounded-lg transition-colors border border-slate-800"
+                  className="flex-1 py-2 text-zinc-300 text-xs font-bold rounded-lg transition-all active:scale-[0.98] tactile-button-zinc"
                 >
                   Cancel
                 </button>

@@ -1,15 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Clipboard, 
-  Copy, 
-  Trash2, 
-  ExternalLink, 
-  Search, 
-  Check, 
-  Trash, 
-  Sparkles, 
-  X, 
-  Columns, 
+import {
+  Clipboard,
+  Copy,
+  Trash2,
+  ExternalLink,
+  Search,
+  Check,
+  Trash,
+  Sparkles,
+  X,
+  Columns,
   Info,
   ChevronDown,
   ChevronUp,
@@ -28,13 +28,16 @@ import AuthModal from '../components/AuthModal';
 import PromptVault from '../components/PromptVault';
 import { auth } from '../services/firebase';
 import { signOut } from 'firebase/auth';
-import { 
-  initializeAuthSync, 
-  saveUserSettings, 
-  saveClip, 
-  deleteClip 
+import {
+  initializeAuthSync,
+  saveUserSettings,
+  saveClip,
+  deleteClip
 } from '../services/cloudStorage';
 
+// Single, restrained accent used throughout — a muted graphite-teal.
+// One signal color for interactive/active states, neutrals for everything else.
+const ACCENT = '#4FBDAE';
 
 export default function App() {
   const [clips, setClips] = useState([]);
@@ -73,7 +76,7 @@ export default function App() {
   const [pushedSummary, setPushedSummary] = useState(false);
 
   // Filter clips based on search query
-  const filteredClips = clips.filter(clip => 
+  const filteredClips = clips.filter(clip =>
     clip.text.toLowerCase().includes(searchQuery.toLowerCase()) ||
     clip.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     clip.url.toLowerCase().includes(searchQuery.toLowerCase())
@@ -107,7 +110,7 @@ export default function App() {
         if (result.groq_api_key) setGroqApiKey(result.groq_api_key);
         if (result.groq_model) setGroqModel(result.groq_model);
         if (result.gemini_api_key) setGeminiApiKey(result.gemini_api_key);
-        
+
         if (result.pendingEnhanceText) {
           setAiInputText(result.pendingEnhanceText);
           setCurrentTab('ai');
@@ -181,9 +184,9 @@ export default function App() {
 
   // Toggle selection of a single clip
   const handleToggleSelectClip = (id) => {
-    setSelectedClipIds(prev => 
-      prev.includes(id) 
-        ? prev.filter(x => x !== id) 
+    setSelectedClipIds(prev =>
+      prev.includes(id)
+        ? prev.filter(x => x !== id)
         : [...prev, id]
     );
   };
@@ -312,7 +315,7 @@ export default function App() {
     const timestamp = Date.now();
     const id = `clip_${timestamp}_${Math.random().toString(36).substring(2, 11)}`;
     const label = aiMode === 'grammar' ? 'Grammar Cleaned' : 'Enhanced Prompt';
-    
+
     const newClip = {
       id,
       text: aiOutputText,
@@ -341,7 +344,7 @@ export default function App() {
       setSummarizerError("No internet connection detected. Please check your network connection.");
       return;
     }
-    
+
     setIsSummarizing(true);
     setSummarizerError(null);
     setSummaryOutput('');
@@ -354,7 +357,7 @@ export default function App() {
       setTimeout(() => {
         const mockText = "This is a mock article text simulated in development mode. In the actual chrome extension, this would scrape the webpage content and send it to the Gemini 1.5 Flash API for summarization.";
         setExtractedMeta({ title: "Mock Dev Article", url: "https://example.com/mock-article" });
-        
+
         summarizeContent(mockText, summaryFormat)
           .then((summary) => {
             setSummaryOutput(summary);
@@ -449,12 +452,12 @@ export default function App() {
     if (!summaryOutput.trim()) return;
     const timestamp = Date.now();
     const id = `clip_${timestamp}_${Math.random().toString(36).substring(2, 11)}`;
-    const formatLabel = summaryFormat === 'bullets' 
-      ? 'Bullets' 
-      : summaryFormat === 'executive' 
-        ? 'Executive TL;DR' 
+    const formatLabel = summaryFormat === 'bullets'
+      ? 'Bullets'
+      : summaryFormat === 'executive'
+        ? 'Executive TL;DR'
         : 'Action Items';
-    
+
     const pageTitle = extractedMeta?.title || "Web Page";
     const pageUrl = extractedMeta?.url || "";
 
@@ -490,11 +493,9 @@ export default function App() {
     if (hours < 24) return `${hours}h ago`;
     const days = Math.floor(hours / 24);
     return `${days}d ago`;
-  };
+  };  return (
+    <div className="flex flex-col w-[420px] max-h-[600px] h-[600px] bg-zinc-950 text-zinc-100 font-sans antialiased selection:bg-white/10 overflow-hidden">
 
-  return (
-    <div className="flex flex-col h-[550px] w-full bg-slate-950 text-slate-100 selection:bg-violet-500/30 selection:text-violet-200">
-      
       {/* HEADER */}
       <Header
         clipsCount={clips.length}
@@ -505,76 +506,50 @@ export default function App() {
         onSignOut={handleSignOut}
       />
 
-      {/* TABS SWITCHER */}
-      <div className="px-4 py-2 flex-shrink-0">
-        <div className="flex items-center space-x-1 bg-slate-900/85 p-1 rounded-xl border border-slate-800/80 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setCurrentTab('clipboard')}
-            className={`flex-1 flex-shrink-0 flex items-center justify-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-              currentTab === 'clipboard'
-                ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
-            }`}
-          >
-            <Clipboard className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="whitespace-nowrap">Clipboard</span>
-          </button>
-          <button
-            onClick={() => setCurrentTab('ai')}
-            className={`flex-1 flex-shrink-0 flex items-center justify-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-              currentTab === 'ai'
-                ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="whitespace-nowrap">Enhancer</span>
-          </button>
-          <button
-            onClick={() => setCurrentTab('summarizer')}
-            className={`flex-1 flex-shrink-0 flex items-center justify-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-              currentTab === 'summarizer'
-                ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
-            }`}
-          >
-            <FileText className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="whitespace-nowrap">Summarizer</span>
-          </button>
-          <button
-            onClick={() => setCurrentTab('vault')}
-            className={`flex-1 flex-shrink-0 flex items-center justify-center space-x-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-              currentTab === 'vault'
-                ? 'bg-violet-600/20 text-violet-300 border border-violet-500/30 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 border border-transparent'
-            }`}
-          >
-            <Bookmark className="w-3.5 h-3.5 flex-shrink-0" />
-            <span className="whitespace-nowrap">Vault</span>
-          </button>
-        </div>
+      {/* TAB NAVIGATION */}
+      <div className="flex items-stretch border-b border-neutral-700/60 bg-zinc-950 px-3 py-2 gap-1.5 flex-shrink-0">
+        {[
+          { key: 'clipboard', label: 'Clips' },
+          { key: 'ai', label: 'Enhance' },
+          { key: 'summarizer', label: 'Summary' },
+          { key: 'vault', label: 'Vault' },
+        ].map(({ key, label }) => {
+          const isActive = currentTab === key;
+          return (
+            <button
+              key={key}
+              onClick={() => setCurrentTab(key)}
+              className={`flex-1 py-1 text-[10px] font-bold tracking-wider uppercase rounded-lg transition-all duration-200 ease-out active:scale-95 ${isActive
+                  ? 'bg-zinc-900 text-white border border-neutral-700 shadow-[0_1px_3px_rgba(0,0,0,0.4)]'
+                  : 'text-zinc-500 hover:text-zinc-350 border border-transparent'
+                }`}
+            >
+              <span className="whitespace-nowrap">{label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* TABS CONTENT */}
       {currentTab === 'clipboard' && (
         <>
           {/* SEARCH BAR */}
-          <div className="px-4 py-2.5 bg-slate-955">
+          <div className="px-3.5 pt-3 pb-2.5 flex-shrink-0">
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-zinc-500" strokeWidth={1.2} />
               <input
                 type="text"
-                placeholder="Search clipboard stack..."
+                placeholder="Search your clips…"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30 transition-all"
+                className="w-full bg-neutral-900 border border-neutral-700 rounded-lg pl-8 pr-8 py-2 text-[12px] text-zinc-200 placeholder-zinc-550 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
               />
               {searchQuery && (
-                <button 
+                <button
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-2.5 text-slate-500 hover:text-slate-300"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-550 hover:text-zinc-300 transition-colors"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" strokeWidth={1.2} />
                 </button>
               )}
             </div>
@@ -582,178 +557,168 @@ export default function App() {
 
           {/* MULTI-SELECT HEADER BAR */}
           {filteredClips.length > 0 && (
-            <div className="px-4 pb-2 flex items-center justify-between text-xs text-slate-400">
-              <button 
+            <div className="px-3.5 pb-2 flex items-center justify-between text-[10px] text-zinc-550 flex-shrink-0">
+              <button
                 onClick={handleToggleSelectAll}
-                className="flex items-center space-x-2 hover:text-slate-200 transition-colors focus:outline-none"
+                className="flex items-center gap-1.5 hover:text-zinc-350 transition-colors focus:outline-none"
               >
-                <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-colors ${
-                  selectedClipIds.length === filteredClips.length 
-                    ? 'bg-violet-600 border-violet-500 text-white' 
-                    : 'border-slate-700 bg-slate-900'
-                }`}>
-                  {selectedClipIds.length === filteredClips.length && <Check className="w-2.5 h-2.5" />}
+                <div
+                  className="w-3.5 h-3.5 rounded border flex items-center justify-center transition-all"
+                  style={
+                    selectedClipIds.length === filteredClips.length
+                      ? { backgroundColor: '#F4F4F5', borderColor: '#F4F4F5' }
+                      : { borderColor: '#404040', backgroundColor: '#171717' }
+                  }
+                >
+                  {selectedClipIds.length === filteredClips.length && <Check className="w-2.5 h-2.5 text-zinc-950" strokeWidth={2.5} />}
                 </div>
-                <span>{selectedClipIds.length === filteredClips.length ? "Deselect All" : "Select All"}</span>
+                <span className="font-medium">{selectedClipIds.length === filteredClips.length ? "Deselect all" : "Select all"}</span>
               </button>
               {selectedClipIds.length > 0 && (
-                <span className="text-violet-400 font-medium">{selectedClipIds.length} selected</span>
+                <span className="font-semibold text-zinc-300">{selectedClipIds.length} selected</span>
               )}
             </div>
           )}
 
           {/* SCROLLABLE CLIPS AREA */}
-          <main className="flex-1 overflow-y-auto px-4 pb-4">
+          <main className="flex-1 overflow-y-auto px-3.5 pb-3 min-h-0">
             {filteredClips.length === 0 ? (
               /* EMPTY STATE */
-              <div className="flex flex-col items-center justify-center h-full py-8 text-center bg-slate-900/20 border border-dashed border-slate-800/80 rounded-2xl p-6">
-                <div className="p-3 bg-slate-900/50 rounded-full border border-slate-800 mb-3 animate-pulse">
-                  <Sparkles className="w-6 h-6 text-violet-400/80" />
+              <div className="flex flex-col items-center justify-center h-full text-center bg-zinc-900/10 border border-dashed border-neutral-700 rounded-xl p-6">
+                <div className="p-3 bg-zinc-900/40 border border-neutral-700/80 rounded-full mb-3">
+                  <Clipboard className="w-4.5 h-4.5 text-zinc-400" strokeWidth={1.2} />
                 </div>
-                <h3 className="text-sm font-semibold text-slate-300">
-                  {searchQuery ? "No matching clips" : "Clipboard stack is empty"}
+                <h3 className="text-xs font-semibold text-zinc-300">
+                  {searchQuery ? "No matching clips" : "Your clip stack is empty"}
                 </h3>
-                <p className="text-xs text-slate-500 mt-1 max-w-[240px]">
-                  {searchQuery 
-                    ? "Try searching for a different term or keyword." 
-                    : "Highlight text on any page and press Alt + C or right-click to clip."
+                <p className="text-[10px] text-zinc-500 mt-1.5 max-w-[240px] leading-relaxed">
+                  {searchQuery
+                    ? "Try a different search term."
+                    : "Highlight text on any page and press Alt + C, or right-click, to save it here."
                   }
                 </p>
                 {!searchQuery && (
-                  <div className="mt-4 flex flex-col space-y-1.5 text-[10px] text-slate-400 bg-slate-900/40 px-3 py-2 rounded-lg border border-slate-850 max-w-[250px]">
-                    <div className="flex items-center space-x-1.5">
-                      <Info className="w-3 h-3 text-slate-400" />
-                      <span><strong>Alt + C</strong> to clip selection</span>
+                  <div className="mt-4 flex flex-col gap-1 text-[9.5px] text-zinc-500 bg-zinc-900/40 px-3 py-2 rounded-lg border border-neutral-700 max-w-[250px] font-mono">
+                    <div className="flex items-center gap-1.5">
+                      <kbd className="text-zinc-400">Alt+C</kbd>
+                      <span>clip the current selection</span>
                     </div>
-                    <div className="flex items-center space-x-1.5 border-t border-slate-800/40 pt-1.5">
-                      <Sparkles className="w-3 h-3 text-violet-400" />
-                      <span><strong>Alt + Shift + E</strong> to enhance selection</span>
+                    <div className="flex items-center gap-1.5 border-t border-neutral-700/50 pt-1">
+                      <kbd className="text-zinc-400">Alt+Shift+E</kbd>
+                      <span>enhance the selection</span>
                     </div>
                   </div>
                 )}
               </div>
             ) : (
               /* CLIPS LIST */
-              <div className="space-y-3">
+              <div className="space-y-2.5">
                 {filteredClips.map((clip) => {
                   const domain = getDomain(clip.url);
                   const isExpanded = expandedClipIds[clip.id];
                   const textSnippet = clip.text;
                   const isLongText = textSnippet.length > 160;
-                  const displayParagraph = isLongText && !isExpanded 
-                    ? `${textSnippet.substring(0, 160)}...` 
+                  const displayParagraph = isLongText && !isExpanded
+                    ? `${textSnippet.substring(0, 160)}...`
                     : textSnippet;
                   const isSelected = selectedClipIds.includes(clip.id);
 
                   return (
-                    <div 
-                      key={clip.id} 
-                      className={`group relative border rounded-xl p-3 transition-all duration-200 flex items-start space-x-2.5 ${
+                    <div
+                      key={clip.id}
+                      className={`group relative rounded-xl p-3.5 transition-all duration-300 ease-out flex items-start gap-3 border ${
                         isSelected 
-                          ? 'bg-slate-900/80 border-violet-500/40 shadow-[0_0_15px_rgba(124,58,237,0.05)]' 
-                          : 'bg-slate-900/50 hover:bg-slate-900 border-slate-900 hover:border-slate-800'
+                          ? 'bg-zinc-900/45 backdrop-blur-sm border-violet-500/30 shadow-[0_4px_16px_rgba(0,0,0,0.3)]'
+                          : 'bg-zinc-900/10 backdrop-blur-sm border-neutral-700/80 hover:border-neutral-600 hover:bg-zinc-900/25 hover:shadow-[0_4px_16px_rgba(0,0,0,0.15)] hover:-translate-y-[0.5px]'
                       }`}
                     >
                       {/* Card Checkbox */}
                       <button
                         onClick={() => handleToggleSelectClip(clip.id)}
-                        className="mt-1 flex-shrink-0 focus:outline-none"
+                        className="mt-0.5 flex-shrink-0 focus:outline-none"
                         title={isSelected ? "Deselect item" : "Select item"}
                       >
-                        <div className={`w-3.5 h-3.5 rounded border flex items-center justify-center transition-all ${
-                          isSelected
-                            ? 'bg-violet-600 border-violet-500 text-white'
-                            : 'border-slate-750 bg-slate-950 hover:border-slate-655'
-                        }`}>
-                          {isSelected && <Check className="w-2.5 h-2.5 text-white" />}
+                        <div
+                          className="w-3.5 h-3.5 rounded border flex items-center justify-center transition-all"
+                          style={
+                            isSelected
+                              ? { backgroundColor: '#F4F4F5', borderColor: '#F4F4F5' }
+                              : { borderColor: '#404040', backgroundColor: '#171717' }
+                          }
+                        >
+                          {isSelected && <Check className="w-2.5 h-2.5 text-zinc-950" strokeWidth={2.5} />}
                         </div>
                       </button>
 
                       {/* Main card info */}
                       <div className="flex-1 min-w-0">
                         {/* Clip Header (badges, time, source link) */}
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center space-x-1.5">
-                            <span className="text-[9px] bg-violet-500/10 text-violet-300 font-medium px-1.5 py-0.5 rounded-full border border-violet-500/20 max-w-[100px] truncate" title={domain}>
+                        <div className="flex items-center justify-between mb-1.5 gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[8.5px] font-mono bg-zinc-900 text-zinc-400 font-semibold px-2 py-0.5 rounded border border-neutral-700/80 max-w-[110px] truncate" title={domain}>
                               {domain}
                             </span>
-                            <span className="text-[9px] text-slate-500">•</span>
-                            <span className="text-[9px] text-slate-500 font-medium">
+                            <span className="text-[9px] text-zinc-500 flex-shrink-0 font-mono">
                               {formatTime(clip.timestamp)}
                             </span>
                           </div>
 
-                          <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                            {clip.url && (
-                              <a 
-                                href={clip.url} 
-                                target="_blank" 
-                                rel="noreferrer"
-                                className="p-1 text-slate-500 hover:text-slate-300 rounded hover:bg-slate-800 transition-colors"
-                                title={`Source: ${clip.title}`}
-                              >
-                                <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
-                          </div>
+                          {clip.url && (
+                            <a
+                              href={clip.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="p-1 text-zinc-500 hover:text-white rounded hover:bg-zinc-900 transition-colors opacity-0 group-hover:opacity-100 flex-shrink-0"
+                              title={`Source: ${clip.title}`}
+                            >
+                              <ExternalLink className="w-3 h-3" strokeWidth={1.2} />
+                            </a>
+                          )}
                         </div>
 
                         {/* Clip Text */}
-                        <div className="text-xs text-slate-300 whitespace-pre-wrap break-words leading-relaxed select-text pr-1 mb-1.5">
+                        <div className="text-[12px] text-zinc-350 whitespace-pre-wrap break-words leading-relaxed select-text mb-1.5">
                           {displayParagraph}
                         </div>
 
                         {/* Expand / Show More Toggle */}
                         {isLongText && (
-                          <button 
+                          <button
                             onClick={() => toggleExpand(clip.id)}
-                            className="flex items-center space-x-1 text-slate-500 hover:text-violet-400 text-[10px] font-semibold mb-1.5 mt-1 focus:outline-none transition-colors"
+                            className="flex items-center gap-1 text-zinc-500 hover:text-zinc-300 text-[9.5px] font-medium mb-1.5 focus:outline-none transition-colors"
                           >
-                            {isExpanded ? (
-                              <>
-                                <span>Show less</span>
-                                <ChevronUp className="w-2.5 h-2.5" />
-                              </>
-                            ) : (
-                              <>
-                                <span>Show more</span>
-                                <ChevronDown className="w-2.5 h-2.5" />
-                              </>
-                            )}
+                            <span>{isExpanded ? "Show less" : "Show more"}</span>
+                            {isExpanded ? <ChevronUp className="w-2.5 h-2.5" strokeWidth={1.2} /> : <ChevronDown className="w-2.5 h-2.5" strokeWidth={1.2} />}
                           </button>
                         )}
 
                         {/* Hover Quick Actions inside card */}
-                        <div className="flex items-center justify-between mt-1.5 pt-1.5 border-t border-slate-800/40">
-                          <div className="text-[9px] text-slate-500 truncate max-w-[130px]" title={clip.title}>
+                        <div className="flex items-center justify-between mt-1 pt-2 border-t border-neutral-700">
+                          <div className="text-[9.5px] text-zinc-500 truncate max-w-[140px] font-medium" title={clip.title}>
                             {clip.title}
                           </div>
 
-                          <div className="flex items-center space-x-1">
+                          <div className="flex items-center gap-1 relative z-10">
                             <button
                               onClick={() => handleSendToAI(clip.text)}
-                              className="p-1 bg-slate-900 border border-slate-850 hover:border-violet-500/30 hover:bg-violet-500/10 text-slate-400 hover:text-violet-400 rounded transition-colors"
+                              className="p-1 bg-transparent hover:bg-zinc-900 text-zinc-500 hover:text-white rounded transition-colors"
                               title="Enhance with AI"
                             >
-                              <Sparkles className="w-3 h-3 text-violet-400" />
+                              <Sparkles className="w-3 h-3" strokeWidth={1.2} />
                             </button>
                             <button
                               onClick={() => handleCopyItem(clip)}
-                              className={`p-1 rounded border transition-all ${
-                                copiedId === clip.id 
-                                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.1)]' 
-                                  : 'bg-slate-900 border-slate-850 hover:border-slate-700 text-slate-400 hover:text-slate-200'
-                              }`}
-                              title="Copy Clip"
+                              className="p-1 rounded transition-colors hover:bg-zinc-900 text-zinc-500 hover:text-white"
+                              title="Copy clip"
                             >
-                              {copiedId === clip.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                              {copiedId === clip.id ? <Check className="w-3 h-3 text-emerald-400" strokeWidth={1.2} /> : <Copy className="w-3 h-3" strokeWidth={1.2} />}
                             </button>
                             <button
                               onClick={() => handleDeleteItem(clip.id)}
-                              className="p-1 bg-slate-900 border border-slate-850 hover:border-red-955 hover:bg-red-500/10 text-slate-400 hover:text-red-400 rounded transition-colors"
-                              title="Delete Clip"
+                              className="p-1 bg-transparent hover:bg-red-500/10 text-zinc-500 hover:text-red-400 rounded transition-colors"
+                              title="Delete clip"
                             >
-                              <Trash2 className="w-3 h-3" />
+                              <Trash2 className="w-3 h-3" strokeWidth={1.2} />
                             </button>
                           </div>
                         </div>
@@ -767,26 +732,26 @@ export default function App() {
 
           {/* BOTTOM CONTROLS PANEL */}
           {clips.length > 0 && (
-            <footer className="px-4 py-2.5 bg-slate-900/60 border-t border-slate-800/80 backdrop-blur-md">
+            <footer className="px-3.5 py-3 bg-zinc-950 border-t border-neutral-700 flex-shrink-0">
               {showConfirmClear ? (
                 /* Confirm Clear/Delete Dialog */
-                <div className="flex items-center justify-between bg-red-950/20 border border-red-500/30 rounded-xl p-2 flex-wrap gap-2">
-                  <span className="text-[10px] text-red-300 font-semibold">
-                    {selectedClipIds.length > 0 
-                      ? `Delete ${selectedClipIds.length} selected clip(s)?` 
+                <div className="flex items-center justify-between bg-zinc-950 border border-red-800/50 rounded-lg p-2.5 flex-wrap gap-2">
+                  <span className="text-[10px] text-red-400 font-medium">
+                    {selectedClipIds.length > 0
+                      ? `Delete ${selectedClipIds.length} selected clip${selectedClipIds.length > 1 ? 's' : ''}?`
                       : "Delete all clips?"
                     }
                   </span>
-                  <div className="flex items-center space-x-1.5">
+                  <div className="flex items-center gap-1.5">
                     <button
                       onClick={selectedClipIds.length > 0 ? handleDeleteSelected : handleClearAll}
-                      className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white text-[10px] font-bold rounded transition-colors"
+                      className="px-2.5 py-1 bg-red-650 hover:bg-red-550 text-white text-[10px] font-semibold rounded transition-colors"
                     >
                       Delete
                     </button>
                     <button
                       onClick={() => setShowConfirmClear(false)}
-                      className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold rounded transition-colors"
+                      className="px-2.5 py-1 bg-zinc-900 hover:bg-zinc-850 text-zinc-300 text-[10px] font-semibold rounded border border-neutral-700 transition-colors"
                     >
                       Cancel
                     </button>
@@ -794,30 +759,28 @@ export default function App() {
                 </div>
               ) : (
                 /* Default Actions */
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-2">
                   <button
                     onClick={handleCopyAll}
                     disabled={filteredClips.length === 0}
-                    className={`flex-1 flex items-center justify-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed active:scale-[0.98] ${
                       copiedAll 
-                        ? 'bg-emerald-600 text-white shadow-[0_4px_12px_rgba(16,185,129,0.3)]' 
-                        : 'bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-40 disabled:hover:bg-violet-600 disabled:cursor-not-allowed shadow-[0_4px_12px_rgba(124,58,237,0.3)]'
+                        ? 'bg-zinc-950 border border-emerald-500/30 text-emerald-400 shadow-sm' 
+                        : 'tactile-button-primary text-zinc-950'
                     }`}
                   >
                     {copiedAll ? (
                       <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>
-                          {selectedClipIds.length > 0 ? "Copied Selection!" : "Copied Merged Stack!"}
-                        </span>
+                        <Check className="w-3.5 h-3.5" strokeWidth={2} />
+                        <span>{selectedClipIds.length > 0 ? "Selection copied!" : "Merged stack copied!"}</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3.5 h-3.5" />
+                        <Copy className="w-3.5 h-3.5" strokeWidth={1.2} />
                         <span>
-                          {selectedClipIds.length > 0 
-                            ? `Copy Selected (${selectedClipIds.length})` 
-                            : `Copy All (${filteredClips.length})`
+                          {selectedClipIds.length > 0
+                            ? `Copy selected (${selectedClipIds.length})`
+                            : `Copy all (${filteredClips.length})`
                           }
                         </span>
                       </>
@@ -825,14 +788,13 @@ export default function App() {
                   </button>
                   <button
                     onClick={() => setShowConfirmClear(true)}
-                    className={`p-1.5 border rounded-lg transition-all ${
-                      selectedClipIds.length > 0 
-                        ? 'border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400' 
-                        : 'border-slate-800 bg-slate-900/50 hover:bg-red-500/10 hover:border-red-500/30 hover:text-red-400 text-slate-400'
-                    }`}
-                    title={selectedClipIds.length > 0 ? "Delete Selected" : "Clear All"}
+                    className={`p-2 rounded-lg border transition-colors ${selectedClipIds.length > 0
+                        ? 'border-red-950 bg-red-950/20 hover:bg-red-950/40 text-red-400'
+                        : 'border-neutral-700 bg-zinc-900/50 hover:bg-red-950/20 hover:border-red-950/30 text-zinc-500 hover:text-red-400'
+                      }`}
+                    title={selectedClipIds.length > 0 ? "Delete selected" : "Clear all"}
                   >
-                    <Trash className="w-3.5 h-3.5" />
+                    <Trash className="w-3.5 h-3.5" strokeWidth={1.2} />
                   </button>
                 </div>
               )}
@@ -842,11 +804,11 @@ export default function App() {
       )}
 
       {currentTab === 'ai' && (
-        <main className="flex-1 overflow-y-auto px-4 py-3 flex flex-col space-y-3">
+        <main className="flex-1 overflow-y-auto px-3.5 py-3 flex flex-col gap-3 min-h-0">
           {/* INPUT AREA */}
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
-              <span className="font-semibold text-slate-300">RAW TEXT / PROMPT</span>
+          <div className="space-y-1.5 flex-shrink-0">
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="font-bold text-zinc-500 tracking-wider uppercase">Raw text or prompt</span>
               {clips.length > 0 && (
                 <button
                   onClick={() => {
@@ -854,65 +816,59 @@ export default function App() {
                     setAiOutputText('');
                     setAiError(null);
                   }}
-                  className="text-violet-400 hover:text-violet-300 transition-colors flex items-center space-x-1 focus:outline-none"
+                  className="hover:text-white transition-colors flex items-center gap-1 focus:outline-none font-semibold text-zinc-400"
                   title="Load text from last clipped item"
                 >
-                  <Clipboard className="w-2.5 h-2.5" />
-                  <span>Load Last Clip</span>
+                  <Clipboard className="w-2.5 h-2.5" strokeWidth={1.2} />
+                  <span>Load last clip</span>
                 </button>
               )}
             </div>
             <textarea
               value={aiInputText}
               onChange={(e) => setAiInputText(e.target.value)}
-              placeholder="Type or paste text, or load a clip from your stack..."
+              placeholder="Type or paste text, or load a clip from your stack…"
               rows={3}
-              className="w-full bg-slate-900 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/30 transition-all resize-none"
+              className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-3 py-2 text-[12px] text-zinc-200 placeholder-zinc-550 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all resize-none font-sans"
             />
           </div>
 
           {/* AI MODE SELECTION & ENHANCE TRIGGER */}
-          <div className="flex items-center space-x-2">
-            <div className="flex-1 bg-slate-900 border border-slate-800 rounded-lg p-0.5 flex space-x-0.5">
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex-1 bg-zinc-900 border border-neutral-700 p-0.5 rounded-lg flex gap-1">
               <button
                 onClick={() => setAiMode('grammar')}
-                className={`flex-1 py-1 text-[10px] font-bold rounded transition-all ${
-                  aiMode === 'grammar'
-                    ? 'bg-violet-600/20 text-violet-300 border border-violet-500/20 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
+                className={`flex-1 py-1.5 text-[10px] font-semibold rounded transition-colors ${aiMode === 'grammar'
+                    ? 'bg-zinc-950 text-white border border-neutral-700 shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-355'
+                  }`}
               >
-                Fix Grammar
+                Fix grammar
               </button>
               <button
                 onClick={() => setAiMode('prompt_enhancer')}
-                className={`flex-1 py-1 text-[10px] font-bold rounded transition-all ${
-                  aiMode === 'prompt_enhancer'
-                    ? 'bg-violet-600/20 text-violet-300 border border-violet-500/20 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
+                className={`flex-1 py-1.5 text-[10px] font-semibold rounded transition-colors ${aiMode === 'prompt_enhancer'
+                    ? 'bg-zinc-950 text-white border border-neutral-700 shadow-sm'
+                    : 'text-zinc-500 hover:text-zinc-355'
+                  }`}
               >
-                Enhance Prompt
+                Enhance prompt
               </button>
             </div>
 
             <button
               onClick={handleEnhanceText}
               disabled={!aiInputText.trim() || isGenerating}
-              className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all flex items-center space-x-1 ${
-                !aiInputText.trim() || isGenerating
-                  ? 'bg-slate-850 text-slate-500 cursor-not-allowed border border-slate-800'
-                  : 'bg-violet-600 hover:bg-violet-500 text-white shadow-[0_4px_12px_rgba(124,58,237,0.2)] border border-violet-500'
-              }`}
+              className="px-3.5 py-1.5 rounded-lg text-[10.5px] font-bold transition-all flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] tactile-button-primary text-zinc-950"
             >
               {isGenerating ? (
                 <>
-                  <RefreshCw className="w-3 h-3 animate-spin text-violet-300" />
-                  <span>Enhancing...</span>
+                  <RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.5} />
+                  <span>Enhancing…</span>
                 </>
               ) : (
                 <>
-                  <Wand2 className="w-3 h-3 text-violet-300" />
+                  <Wand2 className="w-3 h-3" strokeWidth={1.2} />
                   <span>Enhance</span>
                 </>
               )}
@@ -921,14 +877,14 @@ export default function App() {
 
           {/* ERROR DISPLAY */}
           {aiError && (
-            <div className="bg-red-950/20 border border-red-500/20 rounded-lg p-2.5 flex flex-col space-y-1.5">
-              <p className="text-[10px] text-red-300 leading-normal">{aiError}</p>
+            <div className="bg-zinc-950 border border-red-800/80 rounded-lg p-2.5 flex flex-col gap-1.5 flex-shrink-0">
+              <p className="text-[10px] text-red-400 leading-normal">{aiError}</p>
               {aiError.includes("API key") && (
                 <button
                   onClick={() => setShowSettings(true)}
-                  className="self-start text-[9px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 px-2 py-0.5 rounded transition-colors font-semibold"
+                  className="self-start text-[9px] bg-red-950/20 hover:bg-red-950/40 text-red-300 border border-red-800/30 px-2 py-0.5 rounded transition-colors font-semibold"
                 >
-                  Configure API Key
+                  Configure API key
                 </button>
               )}
             </div>
@@ -936,59 +892,47 @@ export default function App() {
 
           {/* OUTPUT AREA */}
           {(aiOutputText || isGenerating) && (
-            <div className="flex-1 flex flex-col space-y-1.5 min-h-[140px]">
-              <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider">ENHANCED OUTPUT</span>
-              <div className="flex-1 bg-slate-900/60 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 overflow-y-auto whitespace-pre-wrap select-text leading-relaxed relative min-h-[90px] max-h-[180px]">
+            <div className="flex-1 flex flex-col gap-1.5 min-h-[140px]">
+              <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider flex-shrink-0">Enhanced output</span>
+              <div className="flex-1 bg-zinc-900/30 border border-neutral-700 rounded-lg p-2.5 text-[11.5px] text-zinc-250 font-mono overflow-y-auto whitespace-pre-wrap select-text leading-relaxed relative min-h-[90px] max-h-[180px]">
                 {aiOutputText}
                 {isGenerating && !aiOutputText && (
-                  <div className="flex items-center space-x-1.5 text-slate-500 italic text-[10px] animate-pulse">
-                    <span>Awaiting Groq stream...</span>
+                  <div className="flex items-center gap-1.5 text-zinc-500 italic text-[10px]">
+                    <span>Awaiting Groq stream…</span>
                   </div>
                 )}
               </div>
 
               {/* OUTPUT ACTIONS */}
               {aiOutputText && (
-                <div className="flex items-center space-x-1.5 pt-1">
+                <div className="flex items-center gap-1.5 pt-1 flex-shrink-0">
                   <button
                     onClick={handleCopyEnhanced}
-                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center space-x-1 ${
-                      copiedEnhanced
-                        ? 'bg-emerald-600/15 border-emerald-500/35 text-emerald-400'
-                        : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-slate-100'
+                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                      copiedEnhanced 
+                        ? 'bg-zinc-950 border-emerald-500/30 text-emerald-400 shadow-sm'
+                        : 'tactile-button-zinc text-zinc-300'
                     }`}
                   >
                     {copiedEnhanced ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-400" />
-                        <span>Copied!</span>
-                      </>
+                      <><Check className="w-3 h-3" strokeWidth={1.2} /><span>Copied!</span></>
                     ) : (
-                      <>
-                        <Copy className="w-3 h-3 text-slate-400" />
-                        <span>Copy Output</span>
-                      </>
+                      <><Copy className="w-3 h-3" strokeWidth={1.2} /><span>Copy output</span></>
                     )}
                   </button>
 
                   <button
                     onClick={handlePushToStack}
-                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center space-x-1 ${
-                      pushedEnhanced
-                        ? 'bg-emerald-600/15 border-emerald-500/35 text-emerald-400'
-                        : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-slate-100'
+                    className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                      pushedEnhanced 
+                        ? 'bg-zinc-950 border-emerald-500/30 text-emerald-400 shadow-sm'
+                        : 'tactile-button-zinc text-zinc-300'
                     }`}
                   >
                     {pushedEnhanced ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-400" />
-                        <span>Pushed to Stack!</span>
-                      </>
+                      <><Check className="w-3 h-3" strokeWidth={1.2} /><span>Pushed!</span></>
                     ) : (
-                      <>
-                        <Clipboard className="w-3 h-3 text-slate-400" />
-                        <span>Push to Stack</span>
-                      </>
+                      <><Clipboard className="w-3 h-3" strokeWidth={1.2} /><span>Push to stack</span></>
                     )}
                   </button>
                 </div>
@@ -999,57 +943,47 @@ export default function App() {
       )}
 
       {currentTab === 'summarizer' && (
-        <main className="flex-1 overflow-y-auto px-4 py-3 flex flex-col space-y-3">
+        <main className="flex-1 overflow-y-auto px-3.5 py-3 flex flex-col gap-3 min-h-0">
           {/* Format selector and action button */}
-          <div className="flex items-end space-x-2">
-            <div className="flex-1 flex flex-col space-y-1">
-              <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-                Summary Format
+          <div className="flex items-end gap-2 flex-shrink-0">
+            <div className="flex-1 flex flex-col gap-1">
+              <label className="text-[8px] font-bold text-zinc-500 uppercase tracking-wider">
+                Summary format
               </label>
               <select
                 value={summaryFormat}
                 onChange={(e) => setSummaryFormat(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50 cursor-pointer"
+                className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-[12px] text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 cursor-pointer transition-all"
               >
-                <option value="bullets">Bullets (3-5 points)</option>
+                <option value="bullets">Bullets (3–5 points)</option>
                 <option value="executive">Executive TL;DR</option>
-                <option value="actionable">Action Items</option>
+                <option value="actionable">Action items</option>
               </select>
             </div>
 
             <button
               onClick={handleSummarizePage}
               disabled={isSummarizing}
-              className={`px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all flex items-center space-x-1 ${
-                isSummarizing
-                  ? 'bg-slate-850 text-slate-500 cursor-not-allowed border border-slate-800'
-                  : 'bg-violet-600 hover:bg-violet-500 text-white shadow-[0_4px_12px_rgba(124,58,237,0.2)] border border-violet-500'
-              }`}
+              className="px-3.5 py-1.5 rounded-lg text-[10.5px] font-bold transition-all flex items-center gap-1.5 flex-shrink-0 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] tactile-button-primary text-zinc-950"
             >
               {isSummarizing ? (
-                <>
-                  <RefreshCw className="w-3 h-3 animate-spin text-violet-300" />
-                  <span>Summarizing...</span>
-                </>
+                <><RefreshCw className="w-3 h-3 animate-spin" strokeWidth={1.5} /><span>Summarizing…</span></>
               ) : (
-                <>
-                  <FileText className="w-3 h-3 text-violet-300" />
-                  <span>Summarize Page</span>
-                </>
+                <><FileText className="w-3 h-3" strokeWidth={1.2} /><span>Summarize page</span></>
               )}
             </button>
           </div>
 
           {/* Error display */}
           {summarizerError && (
-            <div className="bg-red-950/20 border border-red-500/20 rounded-lg p-2.5 flex flex-col space-y-1.5">
-              <p className="text-[10px] text-red-300 leading-normal">{summarizerError}</p>
+            <div className="bg-zinc-950 border border-red-800/80 rounded-lg p-2.5 flex flex-col gap-1.5 flex-shrink-0">
+              <p className="text-[10px] text-red-400 leading-normal">{summarizerError}</p>
               {summarizerError.includes("API key") && (
                 <button
                   onClick={() => setShowSettings(true)}
-                  className="self-start text-[9px] bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 px-2 py-0.5 rounded transition-colors font-semibold"
+                  className="self-start text-[9px] bg-red-950/20 hover:bg-red-950/40 text-red-300 border border-red-800/30 px-2 py-0.5 rounded transition-colors font-semibold"
                 >
-                  Configure API Key
+                  Configure API key
                 </button>
               )}
             </div>
@@ -1057,74 +991,62 @@ export default function App() {
 
           {/* Metadata info */}
           {extractedMeta && (
-            <div className="bg-slate-900/30 border border-slate-850 rounded-lg p-2 text-[10px] text-slate-400 space-y-0.5">
-              <div className="font-semibold text-slate-350 truncate">Source: {extractedMeta.title}</div>
-              <div className="truncate text-slate-500 text-[9px]">{extractedMeta.url}</div>
+            <div className="bg-zinc-900/20 border border-neutral-700 rounded-lg p-2.5 text-[10px] text-zinc-500 space-y-0.5 flex-shrink-0">
+              <div className="font-semibold text-zinc-350 truncate">Source: {extractedMeta.title}</div>
+              <div className="truncate text-zinc-600 text-[9px] font-mono">{extractedMeta.url}</div>
             </div>
           )}
 
           {/* Loading state skeleton */}
           {isSummarizing && (
-            <div className="flex-1 flex flex-col space-y-2.5 min-h-[140px] animate-pulse">
-              <div className="h-3 bg-slate-800/45 rounded w-1/3"></div>
-              <div className="flex-1 bg-slate-900/40 border border-slate-850 rounded-lg p-3 space-y-2">
-                <div className="h-2.5 bg-slate-800/30 rounded w-full"></div>
-                <div className="h-2.5 bg-slate-800/30 rounded w-5/6"></div>
-                <div className="h-2.5 bg-slate-800/30 rounded w-4/5"></div>
-                <div className="h-2.5 bg-slate-800/30 rounded w-full"></div>
+            <div className="flex-1 flex flex-col gap-2.5 min-h-[140px] animate-pulse">
+              <div className="h-3 bg-zinc-900 rounded w-1/3"></div>
+              <div className="flex-1 bg-zinc-900/20 border border-neutral-700 rounded-lg p-3 space-y-2">
+                <div className="h-2 bg-zinc-900 rounded w-full"></div>
+                <div className="h-2 bg-zinc-900 rounded w-5/6"></div>
+                <div className="h-2 bg-zinc-900 rounded w-4/5"></div>
+                <div className="h-2 bg-zinc-900 rounded w-full"></div>
               </div>
             </div>
           )}
 
           {/* Summary output text */}
           {!isSummarizing && summaryOutput && (
-            <div className="flex-1 flex flex-col space-y-1.5 min-h-[140px]">
-              <span className="text-[10px] font-semibold text-slate-300 uppercase tracking-wider">AI Summary</span>
-              <div className="flex-1 bg-slate-900/60 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 overflow-y-auto whitespace-pre-wrap select-text leading-relaxed min-h-[90px] max-h-[180px]">
+            <div className="flex-1 flex flex-col gap-1.5 min-h-[140px]">
+              <span className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider flex-shrink-0">AI summary</span>
+              <div className="flex-1 bg-zinc-900/30 border border-neutral-700 rounded-lg p-2.5 text-[11.5px] text-zinc-250 font-mono overflow-y-auto whitespace-pre-wrap select-text leading-relaxed min-h-[90px] max-h-[180px]">
                 {summaryOutput}
               </div>
 
               {/* Action buttons */}
-              <div className="flex items-center space-x-1.5 pt-1">
+              <div className="flex items-center gap-1.5 pt-1 flex-shrink-0">
                 <button
                   onClick={handleCopySummary}
-                  className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center space-x-1 ${
-                    copiedSummary
-                      ? 'bg-emerald-600/15 border-emerald-500/35 text-emerald-400'
-                      : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-slate-100'
+                  className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                    copiedSummary 
+                      ? 'bg-zinc-950 border-emerald-500/30 text-emerald-400 shadow-sm'
+                      : 'tactile-button-zinc text-zinc-300'
                   }`}
                 >
                   {copiedSummary ? (
-                    <>
-                      <Check className="w-3 h-3 text-emerald-400" />
-                      <span>Copied Summary!</span>
-                    </>
+                    <><Check className="w-3 h-3" strokeWidth={1.2} /><span>Copied summary!</span></>
                   ) : (
-                    <>
-                      <Copy className="w-3 h-3 text-slate-400" />
-                      <span>Copy Summary</span>
-                    </>
+                    <><Copy className="w-3 h-3" strokeWidth={1.2} /><span>Copy summary</span></>
                   )}
                 </button>
 
                 <button
                   onClick={handlePushSummaryToStack}
-                  className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center space-x-1 ${
-                    pushedSummary
-                      ? 'bg-emerald-600/15 border-emerald-500/35 text-emerald-400'
-                      : 'bg-slate-900 border-slate-800 hover:border-slate-700 text-slate-300 hover:text-slate-100'
+                  className={`flex-1 py-1.5 rounded-lg text-[10px] font-bold transition-all border flex items-center justify-center gap-1.5 active:scale-[0.98] ${
+                    pushedSummary 
+                      ? 'bg-zinc-950 border-emerald-500/30 text-emerald-400 shadow-sm'
+                      : 'tactile-button-zinc text-zinc-300'
                   }`}
                 >
                   {pushedSummary ? (
-                    <>
-                      <Check className="w-3 h-3 text-emerald-400" />
-                      <span>Pushed to Stack!</span>
-                    </>
+                    <><Check className="w-3 h-3" strokeWidth={1.2} /><span>Pushed!</span></>
                   ) : (
-                    <>
-                      <Clipboard className="w-3 h-3 text-slate-400" />
-                      <span>Push to Stack</span>
-                    </>
+                    <><Clipboard className="w-3 h-3" strokeWidth={1.2} /><span>Push to stack</span></>
                   )}
                 </button>
               </div>
@@ -1134,30 +1056,30 @@ export default function App() {
       )}
 
       {currentTab === 'vault' && (
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-hidden min-h-0">
           <PromptVault onOpenAuth={() => setIsAuthModalOpen(true)} />
         </div>
       )}
 
       {/* SETTINGS MODAL */}
       {showSettings && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-[260px] p-4 shadow-2xl space-y-3.5 transform transition-all animate-in fade-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-              <h2 className="text-xs font-bold text-slate-200">OmniToolkit Settings</h2>
-              <button 
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-zinc-950 border border-neutral-700 rounded-xl w-full max-w-[300px] p-5 shadow-2xl space-y-4 transform transition-all animate-in fade-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-neutral-700 pb-2">
+              <h2 className="text-xs font-semibold text-zinc-200">Settings</h2>
+              <button
                 onClick={() => setShowSettings(false)}
-                className="text-slate-500 hover:text-slate-350 transition-colors"
+                className="text-zinc-500 hover:text-zinc-300 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="w-3.5 h-3.5" strokeWidth={1.2} />
               </button>
             </div>
 
             {/* API Key Input */}
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               <div className="space-y-1">
-                <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">
-                  Groq API Key
+                <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">
+                  Groq API key
                 </label>
                 <div className="relative">
                   <input
@@ -1165,23 +1087,23 @@ export default function App() {
                     value={groqApiKey}
                     onChange={(e) => setGroqApiKey(e.target.value)}
                     placeholder="gsk_..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-2.5 pr-8 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                    className="w-full bg-neutral-900 border border-neutral-700 rounded-lg pl-2.5 pr-8 py-1.5 text-xs font-mono text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowApiKey(!showApiKey)}
-                    className="absolute right-2 top-2 text-slate-500 hover:text-slate-300"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-550 hover:text-zinc-300"
                   >
-                    {showApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showApiKey ? <EyeOff className="w-3.5 h-3.5" strokeWidth={1.2} /> : <Eye className="w-3.5 h-3.5" strokeWidth={1.2} />}
                   </button>
                 </div>
-                <p className="text-[8px] text-slate-550 leading-normal">
+                <p className="text-[9px] text-zinc-500 leading-normal">
                   Get a free key at{" "}
-                  <a 
-                    href="https://console.groq.com/keys" 
-                    target="_blank" 
+                  <a
+                    href="https://console.groq.com/keys"
+                    target="_blank"
                     rel="noreferrer"
-                    className="text-violet-400 hover:underline"
+                    className="hover:underline text-zinc-400 font-medium"
                   >
                     console.groq.com
                   </a>
@@ -1189,14 +1111,14 @@ export default function App() {
               </div>
 
               {/* Model selection dropdown */}
-              <div className="space-y-1 font-sans">
-                <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">
-                  Groq LLM Model
+              <div className="space-y-1">
+                <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">
+                  Groq LLM model
                 </label>
                 <select
                   value={groqModel}
                   onChange={(e) => setGroqModel(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50 cursor-pointer"
+                  className="w-full bg-neutral-900 border border-neutral-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 cursor-pointer transition-all"
                 >
                   <option value="llama-3.3-70b-versatile">llama-3.3-70b-versatile</option>
                   <option value="llama3-8b-8192">llama3-8b-8192</option>
@@ -1204,9 +1126,9 @@ export default function App() {
               </div>
 
               {/* Gemini API Key Input */}
-              <div className="space-y-1 pt-1.5 border-t border-slate-800/60">
-                <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">
-                  Gemini API Key
+              <div className="space-y-1 pt-2.5 border-t border-neutral-700">
+                <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">
+                  Gemini API key
                 </label>
                 <div className="relative">
                   <input
@@ -1214,23 +1136,23 @@ export default function App() {
                     value={geminiApiKey}
                     onChange={(e) => setGeminiApiKey(e.target.value)}
                     placeholder="AIzaSy..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg pl-2.5 pr-8 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                    className="w-full bg-neutral-900 border border-neutral-700 rounded-lg pl-2.5 pr-8 py-1.5 text-xs font-mono text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowGeminiApiKey(!showGeminiApiKey)}
-                    className="absolute right-2 top-2 text-slate-500 hover:text-slate-355"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-550 hover:text-zinc-300"
                   >
-                    {showGeminiApiKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    {showGeminiApiKey ? <EyeOff className="w-3.5 h-3.5" strokeWidth={1.2} /> : <Eye className="w-3.5 h-3.5" strokeWidth={1.2} />}
                   </button>
                 </div>
-                <p className="text-[8px] text-slate-550 leading-normal">
+                <p className="text-[9px] text-zinc-500 leading-normal">
                   Get a free key at{" "}
-                  <a 
-                    href="https://aistudio.google.com/app/apikey" 
-                    target="_blank" 
+                  <a
+                    href="https://aistudio.google.com/app/apikey"
+                    target="_blank"
                     rel="noreferrer"
-                    className="text-violet-400 hover:underline"
+                    className="hover:underline text-zinc-400 font-medium"
                   >
                     aistudio.google.com
                   </a>
@@ -1239,16 +1161,16 @@ export default function App() {
             </div>
 
             {/* Action buttons */}
-            <div className="flex items-center space-x-2 pt-1.5">
+            <div className="flex items-center gap-2 pt-2">
               <button
                 onClick={handleSaveSettings}
-                className="flex-1 py-1.5 bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold rounded-lg transition-colors border border-violet-500 shadow-sm"
+                className="flex-1 py-2 text-zinc-950 text-xs font-bold rounded-lg transition-all active:scale-[0.98] tactile-button-primary"
               >
                 Save
               </button>
               <button
                 onClick={() => setShowSettings(false)}
-                className="flex-1 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold rounded-lg transition-colors border border-slate-750"
+                className="flex-1 py-2 text-zinc-350 text-xs font-bold rounded-lg transition-all active:scale-[0.98] tactile-button-zinc"
               >
                 Cancel
               </button>
@@ -1258,9 +1180,9 @@ export default function App() {
       )}
 
       {/* AUTH MODAL */}
-      <AuthModal 
-        isOpen={isAuthModalOpen} 
-        onClose={() => setIsAuthModalOpen(false)} 
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
       />
 
     </div>

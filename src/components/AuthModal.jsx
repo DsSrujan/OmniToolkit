@@ -81,47 +81,43 @@ export default function AuthModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-[320px] p-5 shadow-2xl space-y-4 transform transition-all animate-in fade-in zoom-in-95 duration-200 relative overflow-hidden">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <div className="bg-zinc-950 border border-neutral-700 rounded-xl w-full max-w-[300px] p-5 shadow-2xl space-y-4 transform transition-all animate-in fade-in zoom-in-95 duration-200 relative overflow-hidden">
         
-        {/* Decorative Glow */}
-        <div className="absolute -top-16 -right-16 w-32 h-32 bg-violet-600/10 rounded-full blur-2xl pointer-events-none"></div>
-        <div className="absolute -bottom-16 -left-16 w-32 h-32 bg-indigo-600/10 rounded-full blur-2xl pointer-events-none"></div>
-
         {/* Header */}
         <div className="flex items-center justify-between relative z-10">
           <div className="flex items-center space-x-1.5">
-            <Sparkles className="w-4 h-4 text-violet-400" />
-            <h2 className="text-xs font-bold text-slate-100">
+            <Lock className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.2} />
+            <h2 className="text-[12px] font-semibold text-white">
               {activeTab === 'signin' ? 'Sign In to Cloud Sync' : 'Create Account'}
             </h2>
           </div>
           <button 
             onClick={onClose}
-            className="text-slate-500 hover:text-slate-350 p-1 rounded-lg hover:bg-slate-800 transition-colors"
+            className="text-zinc-500 hover:text-zinc-300 p-1 rounded-lg hover:bg-zinc-900 transition-colors"
           >
-            <X className="w-4 h-4" />
+            <X className="w-3.5 h-3.5" strokeWidth={1.2} />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="bg-slate-950 border border-slate-850 p-0.5 rounded-lg flex relative z-10">
+        <div className="bg-zinc-900 border border-neutral-700 p-0.5 rounded-lg flex relative z-10">
           <button
             onClick={() => { setActiveTab('signin'); setToast(null); }}
-            className={`flex-1 py-1 text-[10px] font-bold rounded transition-all ${
+            className={`flex-1 py-1 text-[10px] font-medium rounded transition-all ${
               activeTab === 'signin'
-                ? 'bg-slate-900 text-violet-400 border border-slate-800 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-zinc-950 text-white border border-neutral-700 shadow-sm'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             Sign In
           </button>
           <button
             onClick={() => { setActiveTab('signup'); setToast(null); }}
-            className={`flex-1 py-1 text-[10px] font-bold rounded transition-all ${
+            className={`flex-1 py-1 text-[10px] font-medium rounded transition-all ${
               activeTab === 'signup'
-                ? 'bg-slate-900 text-violet-400 border border-slate-800 shadow-sm'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-zinc-950 text-white border border-neutral-700 shadow-sm'
+                : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
             Sign Up
@@ -131,30 +127,30 @@ export default function AuthModal({ isOpen, onClose }) {
         {/* Form */}
         <form onSubmit={handleEmailAuth} className="space-y-3 relative z-10">
           <div className="space-y-1">
-            <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Email Address</label>
+            <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">Email Address</label>
             <div className="relative">
-              <Mail className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
+              <Mail className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-500" strokeWidth={1.2} />
               <input
                 type="email"
                 placeholder="name@domain.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                className="w-full bg-neutral-900 border border-neutral-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
                 required
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Password</label>
+            <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">Password</label>
             <div className="relative">
-              <Lock className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
+              <Lock className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-500" strokeWidth={1.2} />
               <input
                 type="password"
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-850 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                className="w-full bg-neutral-900 border border-neutral-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
                 required
               />
             </div>
@@ -162,15 +158,15 @@ export default function AuthModal({ isOpen, onClose }) {
 
           {activeTab === 'signup' && (
             <div className="space-y-1">
-              <label className="text-[9px] text-slate-400 font-semibold uppercase tracking-wider">Confirm Password</label>
+              <label className="text-[8px] text-zinc-500 font-bold uppercase tracking-wider">Confirm Password</label>
               <div className="relative">
-                <Lock className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-500" />
-                <input
+                <Lock className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-zinc-500" strokeWidth={1.2} />
+                 <input
                   type="password"
                   placeholder="••••••••"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-850 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-violet-500/50"
+                  className="w-full bg-neutral-900 border border-neutral-700 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-violet-500 focus:ring-1 focus:ring-violet-500 transition-all"
                   required
                 />
               </div>
@@ -180,7 +176,7 @@ export default function AuthModal({ isOpen, onClose }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-1.5 bg-violet-600 hover:bg-violet-500 disabled:bg-slate-850 disabled:text-slate-500 text-white text-xs font-bold rounded-lg transition-colors border border-violet-500 shadow-sm mt-1"
+            className="w-full py-2 bg-zinc-100 hover:bg-zinc-200 disabled:bg-zinc-900 disabled:text-zinc-600 text-zinc-950 text-xs font-semibold rounded-lg transition-all mt-1 active:scale-[0.98]"
           >
             {loading ? 'Processing...' : activeTab === 'signin' ? 'Sign In' : 'Create Account'}
           </button>
@@ -188,16 +184,16 @@ export default function AuthModal({ isOpen, onClose }) {
 
         {/* Divider */}
         <div className="flex items-center my-2 relative z-10">
-          <div className="flex-1 border-t border-slate-850"></div>
-          <span className="px-2 text-[8px] text-slate-550 font-bold uppercase tracking-widest">Or</span>
-          <div className="flex-1 border-t border-slate-850"></div>
+          <div className="flex-1 border-t border-neutral-700"></div>
+          <span className="px-2 text-[8px] text-zinc-600 font-bold uppercase tracking-widest">Or</span>
+          <div className="flex-1 border-t border-neutral-700"></div>
         </div>
 
         {/* Google Authentication */}
         <button
           onClick={handleGoogleAuth}
           disabled={loading}
-          className="w-full flex items-center justify-center space-x-2 py-1.5 bg-slate-950 border border-slate-850 hover:border-slate-750 text-slate-200 text-xs font-semibold rounded-lg transition-all"
+          className="w-full flex items-center justify-center space-x-2 py-2 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-zinc-200 text-xs font-medium rounded-lg transition-all active:scale-[0.98]"
         >
           <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" width="24" height="24" xmlns="http://www.w3.org/2000/svg">
             <g transform="matrix(1, 0, 0, 1, 0, 0)">
@@ -214,13 +210,13 @@ export default function AuthModal({ isOpen, onClose }) {
         {toast && (
           <div className={`absolute bottom-2 left-2 right-2 border rounded-lg p-2 flex items-center space-x-1.5 z-20 animate-in fade-in slide-in-from-bottom-2 duration-200 ${
             toast.type === 'success' 
-              ? 'bg-emerald-950/95 border-emerald-500/40 text-emerald-300' 
-              : 'bg-red-950/95 border-red-500/40 text-red-300'
+              ? 'bg-zinc-950 border-emerald-800/80 text-emerald-400' 
+              : 'bg-zinc-950 border-red-900/80 text-red-400'
           }`}>
             {toast.type === 'success' ? (
-              <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+              <Check className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" strokeWidth={1.2} />
             ) : (
-              <ShieldAlert className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />
+              <ShieldAlert className="w-3.5 h-3.5 text-red-400 flex-shrink-0" strokeWidth={1.2} />
             )}
             <span className="text-[10px] leading-snug">{toast.message}</span>
           </div>
